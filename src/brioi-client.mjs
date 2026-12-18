@@ -1,0 +1,729 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { detectMimeFromBuffer, readLocalMediaFile } from './media-store.mjs'
+
+export const DEFAULT_BASE_URL = 'https://vip.brioi.com'
+
+const MEDIA_VIEW_ALLOWED_HOSTS = new Set(['dl.brioi.com', 'media.brioi.com'])
+
+export function sanitizeErrorText(text) {
+  return String(text || '')
+    .replace(/Bearer\s+[A-Za-z0-9._-]{8,}/gi, 'Bearer ***')
+    .replace(/\bsk-[A-Za-z0-9._-]{8,}\b/g, 'sk-***')
+    .slice(0, 600)
+}
+
+export function getBaseUrl() {
+  return String(process.env.BRIOI_BASE_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, '')
+}
+
+export function loadApiKey() {
+  const fromEnv = String(process.env.BRIOI_API_KEY || '').trim()
+  if (fromEnv) return fromEnv
+  const envFile = join(homedir(), '.brioi', 'media.env')
+  if (existsSync(envFile)) {
+    try {
+      const content = readFileSync(envFile, 'utf8')
+      for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim()
+        if (!trimmed || trimmed.startsWith('#')) continue
+        const match = /^BRIOI_API_KEY\s*=\s*(.+)$/.exec(trimmed)
+        if (match) {
+          const val = match[1].trim().replace(/^["']|["']$/g, '')
+          if (val) return val
+        }
+      }
+    } catch {
+      // Ignore unreadable file.
+    }
+  }
+  return ''
+}
+
+export function requireApiKey() {
+  const key = loadApiKey()
+  if (!key) {
+    throw new Error('未检测到 Brioi API 密钥（BRIOI_API_KEY）。请重新运行 Brioi 一键配置脚本，或在 ~/.brioi/media.env 中配置 BRIOI_API_KEY=sk-...')
+  }
+  return key
+}
+
+export function encodeTaskId(prefix, rawId) {
+  const id = String(rawId || '').trim()
+  if (!id) throw new Error('服务端未返回有效的 task_id')
+  if (/^(img_gen|img_edit|vid):/.test(id)) return id
+  return `${prefix}:${id}`
+}
+
+export function parseTaskId(input, fallbackKind = '') {
+  const raw = String(input || '').trim()
+  if (!raw) throw new Error('task_id 不能为空')
+  const match = /^(img_gen|img_edit|vid):(.+)$/.exec(raw)
+  if (match) {
+    return { prefix: match[1], rawId: match[2].trim() }
+  }
+  if (fallbackKind === 'video') return { prefix: 'vid', rawId: raw }
+  if (fallbackKind === 'image_edit') return { prefix: 'img_edit', rawId: raw }
+  return { prefix: 'img_gen', rawId: raw }
+}
+
+export function buildMediaViewUrl(rawUrl, mediaViewBaseUrl = 'https://brioi.com/tools/media-view/') {
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:') return null
+    if (!MEDIA_VIEW_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase())) return null
+    const base = new URL(mediaViewBaseUrl)
+    base.searchParams.set('src', rawUrl)
+    return base.toString()
+  } catch {
+    return null
+  }
+}
+
+async function parseJsonResponse(res, contextLabel) {
+  const text = await res.text()
+  let parsed = null
+  try {
+    parsed = text ? JSON.parse(text) : {}
+  } catch {
+    if (!res.ok) {
+      throw new Error(`${contextLabel} 失败（HTTP ${res.status}）：${sanitizeErrorText(text)}`)
+    }
+    throw new Error(`${contextLabel} 返回了非 JSON 响应（HTTP ${res.status}）`)
+  }
+  if (!res.ok) {
+    const msg = parsed?.error?.message || parsed?.message || parsed?.fail_reason || text
+    if (res.status === 401) {
+      throw new Error(`Brioi API 密钥无效或已停用（HTTP 401）：${sanitizeErrorText(msg)}`)
+    }
+    if (res.status === 403) {
+      throw new Error(`余额不足或当前密钥分组无该模型权限（HTTP 403）：${sanitizeErrorText(msg)}`)
+    }
+    throw new Error(`${contextLabel} 失败（HTTP ${res.status}）：${sanitizeErrorText(msg)}`)
+  }
+  return parsed
+}
+
+export async function fetchAvailableModelIds({
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  signal,
+} = {}) {
+  const res = await fetchImpl(`${baseUrl}/v1/models`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+    signal: signal || AbortSignal.timeout(15_000),
+  })
+  const json = await parseJsonResponse(res, '查询可用模型列表')
+  const ids = new Set()
+  for (const item of Array.isArray(json?.data) ? json.data : []) {
+    if (item && typeof item.id === 'string' && item.id.trim()) {
+      ids.add(item.id.trim())
+    }
+  }
+  return ids
+}
+
+export async function uploadLocalMediaFile(filePath, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  allowedCategories = ['image', 'video', 'audio'],
+  signal,
+} = {}) {
+  const file = await readLocalMediaFile(filePath, { allowedCategories })
+  const initRes = await fetchImpl(`${baseUrl}/v1/media/upload`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      content_type: file.mimeType,
+      size: file.size,
+      filename: file.filename,
+    }),
+    signal: signal || AbortSignal.timeout(30_000),
+  })
+  const initJson = await parseJsonResponse(initRes, `申请媒体直传地址（${file.filename}）`)
+  const data = initJson?.data || initJson
+  if (!data?.upload_url || !data?.url) {
+    throw new Error(`媒体上传接口未返回 upload_url 或 url（${file.filename}）`)
+  }
+
+  const putHeaders = { ...(data.upload_headers || {}) }
+  if (!Object.keys(putHeaders).some((k) => k.toLowerCase() === 'content-type')) {
+    putHeaders['Content-Type'] = data.content_type || file.mimeType
+  }
+  const putRes = await fetchImpl(data.upload_url, {
+    method: data.upload_method || 'PUT',
+    headers: putHeaders,
+    body: file.bytes,
+    signal: signal || AbortSignal.timeout(file.category === 'video' ? 180_000 : 60_000),
+  })
+  if (!putRes.ok) {
+    const errText = await putRes.text().catch(() => '')
+    throw new Error(`直传文件失败（HTTP ${putRes.status}，${file.filename}）：${sanitizeErrorText(errText)}`)
+  }
+  return {
+    url: data.url,
+    mimeType: data.content_type || file.mimeType,
+    category: data.media_type || file.category,
+    filename: file.filename,
+    size: file.size,
+    expiresIn: data.expires_in,
+  }
+}
+
+export async function downloadMediaUrl(rawUrl, {
+  apiKey = loadApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  timeoutMs = 120_000,
+  signal,
+} = {}) {
+  const target = new URL(rawUrl)
+  if (target.protocol !== 'https:' && target.protocol !== 'http:') {
+    throw new Error(`不支持的下载协议：${target.protocol}`)
+  }
+  const headers = {}
+  // Only attach Brioi Authorization when fetching from the Brioi gateway itself (e.g. /v1/videos/{id}/content).
+  try {
+    const gatewayOrigin = new URL(baseUrl).origin
+    if (apiKey && target.origin === gatewayOrigin) {
+      headers.Authorization = `Bearer ${apiKey}`
+    }
+  } catch {
+    // Ignore malformed baseUrl.
+  }
+
+  const res = await fetchImpl(rawUrl, {
+    method: 'GET',
+    headers,
+    signal: signal || AbortSignal.timeout(timeoutMs),
+  })
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '')
+    throw new Error(`下载媒体失败（HTTP ${res.status}）：${sanitizeErrorText(errText)}`)
+  }
+  const arrayBuf = await res.arrayBuffer()
+  const bytes = Buffer.from(arrayBuf)
+  const contentType = res.headers.get('content-type') || ''
+  return { bytes, contentType }
+}
+
+export function extractGeminiImages(responseJson) {
+  const results = []
+  const seenUrls = new Set()
+  const candidates = Array.isArray(responseJson?.candidates) ? responseJson.candidates : []
+
+  for (const cand of candidates) {
+    const parts = Array.isArray(cand?.content?.parts) ? cand.content.parts : []
+    // Priority 1: inlineData
+    for (const part of parts) {
+      const inline = part?.inlineData || part?.inline_data
+      if (inline && typeof inline.data === 'string' && inline.data.trim()) {
+        results.push({
+          kind: 'inline',
+          mimeType: inline.mimeType || inline.mime_type || 'image/png',
+          data: inline.data.trim(),
+        })
+      }
+    }
+    // Priority 2: fileData.fileUri
+    for (const part of parts) {
+      const fd = part?.fileData || part?.file_data
+      const uri = typeof fd?.fileUri === 'string' ? fd.fileUri.trim() : typeof fd?.file_uri === 'string' ? fd.file_uri.trim() : ''
+      if (uri && /^https?:\/\//i.test(uri) && !seenUrls.has(uri)) {
+        seenUrls.add(uri)
+        results.push({
+          kind: 'url',
+          mimeType: fd.mimeType || fd.mime_type || '',
+          url: uri,
+        })
+      }
+    }
+    // Priority 3: Markdown image URL inside text
+    for (const part of parts) {
+      if (typeof part?.text !== 'string') continue
+      const re = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/g
+      let match
+      while ((match = re.exec(part.text)) !== null) {
+        const uri = match[1].trim()
+        if (uri && !seenUrls.has(uri)) {
+          seenUrls.add(uri)
+          results.push({ kind: 'url', mimeType: '', url: uri })
+        }
+      }
+    }
+  }
+  return results
+}
+
+export function buildImageSubmission(spec, params, { refUrls = [], inlineRefs = [], baseUrl = getBaseUrl() } = {}) {
+  const prompt = String(params.prompt || '').trim()
+  if (!prompt) throw new Error('prompt 不能为空')
+  const hasRefs = refUrls.length > 0 || inlineRefs.length > 0
+
+  if (spec.protocol === 'gemini_sync') {
+    const imageSize = String(params.size || spec.defaultSize || '1K').toUpperCase()
+    const aspectRatio = String(params.aspect_ratio || spec.defaultAspectRatio || '1:1')
+    const parts = [{ text: prompt }]
+    for (const item of inlineRefs) {
+      parts.push({ inlineData: { mimeType: item.mimeType, data: item.base64 } })
+    }
+    for (const url of refUrls) {
+      parts.push({ fileData: { mimeType: 'image/png', fileUri: url } })
+    }
+    return {
+      mode: 'gemini_sync',
+      url: `${baseUrl}/v1beta/models/${encodeURIComponent(spec.id)}:generateContent`,
+      body: {
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          responseModalities: ['IMAGE'],
+          imageConfig: { imageSize, aspectRatio },
+        },
+      },
+    }
+  }
+
+  if (spec.protocol === 'openai_async_image') {
+    const isEdit = hasRefs
+    const body = {
+      model: spec.id,
+      prompt,
+      n: 1,
+    }
+    if (params.size) body.size = String(params.size)
+    if (params.quality) body.quality = String(params.quality)
+    if (params.output_format) body.output_format = String(params.output_format)
+    if (params.output_format === 'gif') {
+      if (params.frame_count) body.frame_count = Number(params.frame_count)
+      if (params.frame_duration_ms) body.frame_duration_ms = Number(params.frame_duration_ms)
+    }
+    if (isEdit) {
+      body.images = refUrls
+    }
+    return {
+      mode: 'async_image',
+      taskPrefix: isEdit ? 'img_edit' : 'img_gen',
+      url: `${baseUrl}/v1/images/async/${isEdit ? 'edits' : 'generations'}`,
+      pollUrlBase: `${baseUrl}/v1/images/async/${isEdit ? 'edits' : 'generations'}`,
+      body,
+    }
+  }
+
+  if (spec.protocol === 'muse_async_image') {
+    const body = {
+      model: spec.id,
+      prompt,
+      aspect_ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '1:1'),
+      n: 1,
+    }
+    if (hasRefs) body.images = refUrls
+    if (params.style) body.style = String(params.style)
+    if (params.negative_prompt) body.negative_prompt = String(params.negative_prompt)
+    if (params.output_format) body.output_format = String(params.output_format)
+    return {
+      mode: 'async_image',
+      taskPrefix: 'img_gen',
+      url: `${baseUrl}/v1/images/async/generations`,
+      pollUrlBase: `${baseUrl}/v1/images/async/generations`,
+      body,
+    }
+  }
+
+  if (spec.protocol === 'seedream_async') {
+    const body = {
+      model: spec.id,
+      prompt,
+      n: 1,
+    }
+    if (params.size && /^\d+x\d+$/i.test(String(params.size))) {
+      body.size = String(params.size)
+    } else {
+      body.aspect_ratio = String(params.aspect_ratio || spec.defaultAspectRatio || '1:1')
+    }
+    if (spec.id === 'seedream-5.5') body.watermark = false
+    if (hasRefs) body.image_urls = refUrls
+    return {
+      mode: 'async_image',
+      taskPrefix: 'img_gen',
+      url: `${baseUrl}/v1/images/async/generations`,
+      pollUrlBase: `${baseUrl}/v1/images/async/generations`,
+      body,
+    }
+  }
+
+  // Default: nano_async_image (nano-banana-2, nano-banana-pro, gemini-3.1-flash-image, gemini-3.0-pro-image)
+  const body = {
+    model: spec.id,
+    prompt,
+    image_size: String(params.size || spec.defaultSize || '1K').toUpperCase(),
+    aspect_ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '1:1'),
+    n: 1,
+  }
+  if (hasRefs) body.image_urls = refUrls
+  return {
+    mode: 'async_image',
+    taskPrefix: 'img_gen',
+    url: `${baseUrl}/v1/images/async/generations`,
+    pollUrlBase: `${baseUrl}/v1/images/async/generations`,
+    body,
+  }
+}
+
+export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl = getBaseUrl() } = {}) {
+  const prompt = String(params.prompt || '').trim()
+  if (!prompt) throw new Error('prompt 不能为空')
+
+  if (spec.protocol === 'video_v1_omni') {
+    const aspect = String(params.aspect_ratio || spec.defaultAspectRatio || '16:9')
+    const size = aspect === '9:16' ? '720x1280' : '1280x720'
+    const body = {
+      model: spec.id,
+      prompt,
+      size,
+    }
+    const images = uploadedRefs.filter((r) => r.type === 'image').map((r) => r.url)
+    const videos = uploadedRefs.filter((r) => r.type === 'video').map((r) => r.url)
+    if (images.length > 0) body.images = images
+    if (videos.length > 0) body.videos = videos
+    return {
+      url: `${baseUrl}/v1/videos`,
+      body,
+    }
+  }
+
+  const duration = Number(params.duration ?? spec.defaultDuration ?? 5)
+  if (spec.minDuration && duration < spec.minDuration) {
+    throw new Error(`${spec.id} 时长不能小于 ${spec.minDuration} 秒`)
+  }
+  if (spec.maxDuration && duration > spec.maxDuration) {
+    throw new Error(`${spec.id} 时长不能超过 ${spec.maxDuration} 秒`)
+  }
+
+  const body = {
+    model: spec.id,
+    prompt,
+    duration,
+    aspect_ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '16:9'),
+  }
+  const resolution = params.resolution || spec.defaultResolution
+  if (resolution && spec.id !== 'muse-video-2.0') {
+    body.resolution = String(resolution)
+  }
+
+  if (uploadedRefs.length > 0) {
+    const allowRoles = spec.supportsRefRoles !== false
+    body.ref = uploadedRefs.map((item) => {
+      const entry = { type: item.type, url: item.url }
+      if (allowRoles && item.role) {
+        if (item.role === 'last_frame' && spec.supportsFirstFrameOnly) {
+          throw new Error(`${spec.id} 仅支持单首帧（first_frame），不支持尾帧（last_frame）`)
+        }
+        entry.role = item.role
+      }
+      return entry
+    })
+  }
+
+  if (spec.id === 'pixverse-v7' && typeof params.generate_audio === 'boolean') {
+    body.generate_audio = params.generate_audio
+  }
+  if ((spec.id === 'happywan' || spec.id === 'happywan-prime') && typeof params.generate_audio === 'boolean') {
+    body.audio = params.generate_audio
+  }
+  if (spec.id === 'muse-video-2.0') {
+    if (typeof params.mute_voice === 'boolean') body.mute_voice = params.mute_voice
+    if (params.camera_motion) body.camera_motion = String(params.camera_motion)
+    if (params.style_preset) body.style_preset = String(params.style_preset)
+  }
+
+  return {
+    url: `${baseUrl}/v1/videos`,
+    body,
+  }
+}
+
+export async function submitAndPollImage(spec, params, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  pollTimeoutMs = 120_000,
+  pollIntervalMs = 3000,
+  signal,
+} = {}) {
+  const sourcePaths = Array.isArray(params.source_paths) ? params.source_paths : []
+  const sourceUrls = Array.isArray(params.source_urls) ? params.source_urls : []
+  const sizeUpper = String(params.size || spec.defaultSize || '1K').toUpperCase()
+  const mustInlineForGemini = spec.protocol === 'gemini_sync' &&
+    Array.isArray(spec.requiresInlineRefForSizes) &&
+    spec.requiresInlineRefForSizes.map((s) => s.toUpperCase()).includes(sizeUpper)
+
+  const refUrls = [...sourceUrls]
+  const inlineRefs = []
+
+  if (spec.protocol === 'gemini_sync') {
+    // Local images go directly as inlineData for Gemini native sync (works across 1K/2K/4K/8K, skips extra upload!).
+    for (const p of sourcePaths) {
+      const local = await readLocalMediaFile(p, { allowedCategories: ['image'] })
+      inlineRefs.push({ mimeType: local.mimeType, base64: local.bytes.toString('base64') })
+    }
+    if (mustInlineForGemini && refUrls.length > 0) {
+      const convertedUrls = refUrls.splice(0, refUrls.length)
+      for (const u of convertedUrls) {
+        const dl = await downloadMediaUrl(u, { apiKey, baseUrl, fetchImpl, signal })
+        const mime = detectMimeFromBuffer(dl.bytes) || dl.contentType.split(';')[0].trim() || 'image/png'
+        inlineRefs.push({ mimeType: mime, base64: dl.bytes.toString('base64') })
+      }
+    }
+  } else {
+    for (const p of sourcePaths) {
+      const uploaded = await uploadLocalMediaFile(p, { apiKey, baseUrl, fetchImpl, allowedCategories: ['image'], signal })
+      refUrls.push(uploaded.url)
+    }
+  }
+
+  const sub = buildImageSubmission(spec, params, { refUrls, inlineRefs, baseUrl })
+  const res = await fetchImpl(sub.url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(sub.body),
+    signal: signal || AbortSignal.timeout(Math.max(pollTimeoutMs, 120_000)),
+  })
+  const json = await parseJsonResponse(res, `提交生图请求（${spec.id}）`)
+
+  if (sub.mode === 'gemini_sync') {
+    const items = extractGeminiImages(json)
+    if (items.length === 0) {
+      const textHint = json?.candidates?.[0]?.content?.parts?.find((p) => typeof p?.text === 'string')?.text || ''
+      throw new Error(`模型未返回图片内容${textHint ? `：${sanitizeErrorText(textHint)}` : ''}`)
+    }
+    return { status: 'completed', taskId: null, items }
+  }
+
+  const rawTaskId = json?.task_id || json?.id || json?.data?.task_id
+  if (!rawTaskId) {
+    throw new Error(`异步生图响应缺少 task_id：${sanitizeErrorText(JSON.stringify(json))}`)
+  }
+  const fullTaskId = encodeTaskId(sub.taskPrefix, rawTaskId)
+
+  const deadline = Date.now() + pollTimeoutMs
+  while (Date.now() < deadline) {
+    if (signal?.aborted) {
+      return { status: 'pending', taskId: fullTaskId, items: [] }
+    }
+    await new Promise((r) => setTimeout(r, pollIntervalMs))
+    const polled = await queryMediaTask(fullTaskId, { apiKey, baseUrl, fetchImpl, signal })
+    if (polled.status === 'completed' || polled.status === 'failed') {
+      return polled
+    }
+  }
+
+  return { status: 'pending', taskId: fullTaskId, items: [] }
+}
+
+export async function submitVideoTask(spec, params, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  signal,
+} = {}) {
+  const uploadedRefs = []
+
+  // Helper to append a local path or public URL with optional role
+  async function addRef(input, role = '') {
+    const raw = String(input || '').trim()
+    if (!raw) return
+    if (/^https?:\/\//i.test(raw)) {
+      const lower = raw.toLowerCase()
+      const type = /\.(mp4|mov|webm)(\?|$)/.test(lower)
+        ? 'video'
+        : /\.(mp3|wav|m4a|aac|ogg)(\?|$)/.test(lower)
+          ? 'audio'
+          : 'image'
+      uploadedRefs.push({ type, url: raw, ...(role ? { role } : {}) })
+      return
+    }
+    const uploaded = await uploadLocalMediaFile(raw, { apiKey, baseUrl, fetchImpl, signal })
+    uploadedRefs.push({ type: uploaded.category, url: uploaded.url, ...(role ? { role } : {}) })
+  }
+
+  if (params.first_frame) await addRef(params.first_frame, 'first_frame')
+  if (params.last_frame) await addRef(params.last_frame, 'last_frame')
+  for (const item of Array.isArray(params.reference_files) ? params.reference_files : []) {
+    await addRef(item)
+  }
+
+  const sub = buildVideoSubmission(spec, params, { uploadedRefs, baseUrl })
+  const res = await fetchImpl(sub.url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(sub.body),
+    signal: signal || AbortSignal.timeout(45_000),
+  })
+  const json = await parseJsonResponse(res, `提交视频任务（${spec.id}）`)
+  const rawTaskId = json?.id || json?.task_id || json?.data?.id
+  if (!rawTaskId) {
+    throw new Error(`视频接口未返回任务 ID：${sanitizeErrorText(JSON.stringify(json))}`)
+  }
+  return {
+    taskId: encodeTaskId('vid', rawTaskId),
+    rawStatus: json?.status || 'queued',
+    model: spec.id,
+  }
+}
+
+export async function finalizeVideoTask(taskIdInput, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  signal,
+} = {}) {
+  const { rawId } = parseTaskId(taskIdInput, 'video')
+  const res = await fetchImpl(`${baseUrl}/v1/videos/${encodeURIComponent(rawId)}/finalize`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: '{}',
+    signal: signal || AbortSignal.timeout(30_000),
+  })
+  const json = await parseJsonResponse(res, '升清 1080p 正片（finalize）')
+  const newRawId = json?.id || json?.task_id
+  if (!newRawId) {
+    throw new Error(`finalize 未返回新任务 ID：${sanitizeErrorText(JSON.stringify(json))}`)
+  }
+  return {
+    taskId: encodeTaskId('vid', newRawId),
+    rawStatus: json?.status || 'queued',
+  }
+}
+
+export async function queryMediaTask(taskIdInput, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  fallbackKind = '',
+  signal,
+} = {}) {
+  const { prefix, rawId } = parseTaskId(taskIdInput, fallbackKind)
+  const fullTaskId = `${prefix}:${rawId}`
+
+  if (prefix === 'vid') {
+    const res = await fetchImpl(`${baseUrl}/v1/videos/${encodeURIComponent(rawId)}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+      },
+      signal: signal || AbortSignal.timeout(30_000),
+    })
+    const json = await parseJsonResponse(res, `查询视频任务（${fullTaskId}）`)
+    const statusLower = String(json?.status || '').toLowerCase()
+    if (statusLower === 'completed' || statusLower === 'succeeded' || statusLower === 'success') {
+      const videoUrl = json?.metadata?.url || json?.result_url || json?.url || ''
+      if (!videoUrl) {
+        return {
+          status: 'pending',
+          kind: 'video',
+          taskId: fullTaskId,
+          rawStatus: json?.status || 'completed_without_url',
+          progress: json?.progress ?? null,
+          items: [],
+        }
+      }
+      return {
+        status: 'completed',
+        kind: 'video',
+        taskId: fullTaskId,
+        rawStatus: json?.status,
+        cost: json?.cost ?? null,
+        draft: json?.metadata?.draft || null,
+        items: [{ kind: 'video_url', url: videoUrl }],
+      }
+    }
+    if (statusLower === 'failed' || statusLower === 'failure' || statusLower === 'error') {
+      const reason = json?.error?.message || json?.fail_reason || json?.message || '任务执行失败'
+      return {
+        status: 'failed',
+        kind: 'video',
+        taskId: fullTaskId,
+        rawStatus: json?.status,
+        error: sanitizeErrorText(reason),
+        items: [],
+      }
+    }
+    return {
+      status: 'pending',
+      kind: 'video',
+      taskId: fullTaskId,
+      rawStatus: json?.status || 'in_progress',
+      progress: json?.progress ?? null,
+      items: [],
+    }
+  }
+
+  // Image async task (img_gen or img_edit)
+  const route = prefix === 'img_edit' ? 'edits' : 'generations'
+  const res = await fetchImpl(`${baseUrl}/v1/images/async/${route}/${encodeURIComponent(rawId)}`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+    signal: signal || AbortSignal.timeout(30_000),
+  })
+  const json = await parseJsonResponse(res, `查询图片任务（${fullTaskId}）`)
+  const statusUpper = String(json?.status || '').toUpperCase()
+  if (statusUpper === 'SUCCESS' || statusUpper === 'SUCCEEDED' || statusUpper === 'COMPLETED') {
+    const rawImages = Array.isArray(json?.images)
+      ? json.images
+      : Array.isArray(json?.data)
+        ? json.data
+        : []
+    const items = []
+    for (const img of rawImages) {
+      if (typeof img === 'string' && img.trim()) {
+        items.push({ kind: 'url', url: img.trim(), mimeType: '' })
+      } else if (img && typeof img.url === 'string' && img.url.trim()) {
+        items.push({ kind: 'url', url: img.url.trim(), mimeType: '' })
+      } else if (img && typeof img.b64_json === 'string' && img.b64_json.trim()) {
+        items.push({ kind: 'inline', data: img.b64_json.trim(), mimeType: 'image/png' })
+      }
+    }
+    if (items.length === 0) {
+      return { status: 'failed', kind: 'image', taskId: fullTaskId, error: '任务返回成功但缺少图片结果 URL', items: [] }
+    }
+    return { status: 'completed', kind: 'image', taskId: fullTaskId, items }
+  }
+  if (statusUpper === 'FAILURE' || statusUpper === 'FAILED' || statusUpper === 'ERROR') {
+    const reason = json?.fail_reason || json?.error?.message || json?.message || '图片生成失败'
+    return { status: 'failed', kind: 'image', taskId: fullTaskId, error: sanitizeErrorText(reason), items: [] }
+  }
+  return {
+    status: 'pending',
+    kind: 'image',
+    taskId: fullTaskId,
+    rawStatus: json?.status || 'IN_PROGRESS',
+    items: [],
+  }
+}

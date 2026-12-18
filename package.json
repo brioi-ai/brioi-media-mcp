@@ -1,0 +1,51 @@
+{
+  "name": "@brioi-ai/media-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency single-file MCP server for Brioi multimodal image generation, editing, and video generation (Codex Desktop, Claude Desktop, WorkBuddy, Cursor).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "brioi-media-mcp": "./dist/brioi-media-mcp.mjs"
+  },
+  "files": [
+    "dist/brioi-media-mcp.mjs",
+    "skills/brioi-media/SKILL.md",
+    "catalog/media-catalog.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "self-test": "node dist/brioi-media-mcp.mjs --self-test",
+    "check": "npm run build && npm test && npm run self-test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brioi-ai/brioi-media-mcp.git"
+  },
+  "homepage": "https://brioi.com",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "brioi",
+    "codex",
+    "claude-desktop",
+    "workbuddy",
+    "image-generation",
+    "video-generation",
+    "nano-banana-3",
+    "seedance-2-5",
+    "kling-4-5",
+    "gpt-image-2",
+    "muse-video-2"
+  ],
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "esbuild": "^0.25.0",
+    "zod": "^3.25.0"
+  }
+}
