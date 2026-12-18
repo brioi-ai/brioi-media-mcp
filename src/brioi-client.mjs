@@ -52,17 +52,18 @@ export function requireApiKey() {
 export function encodeTaskId(prefix, rawId) {
   const id = String(rawId || '').trim()
   if (!id) throw new Error('服务端未返回有效的 task_id')
-  if (/^(img_gen|img_edit|vid):/.test(id)) return id
+  if (/^(img_gen|img_edit|vid|vid_volc):/.test(id)) return id
   return `${prefix}:${id}`
 }
 
 export function parseTaskId(input, fallbackKind = '') {
   const raw = String(input || '').trim()
   if (!raw) throw new Error('task_id 不能为空')
-  const match = /^(img_gen|img_edit|vid):(.+)$/.exec(raw)
+  const match = /^(img_gen|img_edit|vid|vid_volc):(.+)$/.exec(raw)
   if (match) {
     return { prefix: match[1], rawId: match[2].trim() }
   }
+  if (fallbackKind === 'video_volcengine') return { prefix: 'vid_volc', rawId: raw }
   if (fallbackKind === 'video') return { prefix: 'vid', rawId: raw }
   if (fallbackKind === 'image_edit') return { prefix: 'img_edit', rawId: raw }
   return { prefix: 'img_gen', rawId: raw }
@@ -341,15 +342,31 @@ export function buildImageSubmission(spec, params, { refUrls = [], inlineRefs = 
   }
 
   if (spec.protocol === 'seedream_async') {
+    const SEEDREAM_1K = {
+      '1:1': '1024x1024', '16:9': '1376x768', '9:16': '768x1376',
+      '3:2': '1264x848', '2:3': '848x1264', '4:3': '1200x896', '3:4': '896x1200',
+      '4:5': '928x1152', '5:4': '1152x928', '21:9': '1792x768', '9:21': '768x1792',
+    }
+    const SEEDREAM_2K = {
+      '1:1': '2048x2048', '16:9': '1920x1080', '9:16': '1080x1920',
+      '3:2': '1536x1024', '2:3': '1024x1536', '4:3': '1536x1152', '3:4': '1152x1536',
+      '4:5': '1536x1920', '5:4': '1920x1536', '21:9': '2016x864', '9:21': '864x2016',
+    }
     const body = {
       model: spec.id,
       prompt,
       n: 1,
     }
-    if (params.size && /^\d+x\d+$/i.test(String(params.size))) {
-      body.size = String(params.size)
+    const ratio = String(params.aspect_ratio || spec.defaultAspectRatio || '1:1')
+    const rawSize = String(params.size || '').trim()
+    if (rawSize && /^\d+x\d+$/i.test(rawSize)) {
+      body.size = rawSize.toLowerCase()
+    } else if (/^1k$/i.test(rawSize)) {
+      body.size = SEEDREAM_1K[ratio] || '1024x1024'
+    } else if (/^2k$/i.test(rawSize) || ratio === '4:5' || ratio === '5:4') {
+      body.size = SEEDREAM_2K[ratio] || '2048x2048'
     } else {
-      body.aspect_ratio = String(params.aspect_ratio || spec.defaultAspectRatio || '1:1')
+      body.aspect_ratio = ratio
     }
     if (spec.id === 'seedream-5.5') body.watermark = false
     if (hasRefs) body.image_urls = refUrls
@@ -384,6 +401,50 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
   const prompt = String(params.prompt || '').trim()
   if (!prompt) throw new Error('prompt 不能为空')
 
+  if (spec.protocol === 'video_volcengine') {
+    const duration = Number(params.duration ?? spec.defaultDuration ?? 5)
+    if (spec.minDuration && duration < spec.minDuration) {
+      throw new Error(`${spec.id} 时长不能小于 ${spec.minDuration} 秒`)
+    }
+    if (spec.maxDuration && duration > spec.maxDuration) {
+      throw new Error(`${spec.id} 时长不能超过 ${spec.maxDuration} 秒`)
+    }
+    const resolution = String(params.resolution || spec.defaultResolution || '720p').toLowerCase()
+    if (Array.isArray(spec.resolutions) && !spec.resolutions.map((r) => r.toLowerCase()).includes(resolution)) {
+      throw new Error(`${spec.id} 不支持分辨率 ${resolution}，可选：${spec.resolutions.join(' / ')}`)
+    }
+    const content = [{ type: 'text', text: prompt }]
+    for (const item of uploadedRefs) {
+      if (item.role === 'first_frame' || item.role === 'last_frame') {
+        if (spec.supportsFirstLastFrame === false) {
+          throw new Error(`${spec.id} 不支持严格首尾帧（${item.role}），请改用 reference_files 普通参考图`)
+        }
+        content.push({ type: 'image_url', image_url: { url: item.url }, role: item.role })
+      } else if (item.type === 'video') {
+        content.push({ type: 'video_url', video_url: { url: item.url }, role: 'reference_video' })
+      } else if (item.type === 'audio') {
+        content.push({ type: 'audio_url', audio_url: { url: item.url }, role: 'reference_audio' })
+      } else {
+        content.push({ type: 'image_url', image_url: { url: item.url }, role: 'reference_image' })
+      }
+    }
+    const body = {
+      model: spec.id,
+      content,
+      resolution,
+      ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '16:9'),
+      duration,
+    }
+    if (typeof params.generate_audio === 'boolean') {
+      body.generate_audio = params.generate_audio
+    }
+    return {
+      url: `${baseUrl}/api/v3/contents/generations/tasks`,
+      taskPrefix: 'vid_volc',
+      body,
+    }
+  }
+
   if (spec.protocol === 'video_v1_omni') {
     const aspect = String(params.aspect_ratio || spec.defaultAspectRatio || '16:9')
     const size = aspect === '9:16' ? '720x1280' : '1280x720'
@@ -398,6 +459,7 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
     if (videos.length > 0) body.videos = videos
     return {
       url: `${baseUrl}/v1/videos`,
+      taskPrefix: 'vid',
       body,
     }
   }
@@ -584,7 +646,7 @@ export async function submitVideoTask(spec, params, {
     throw new Error(`视频接口未返回任务 ID：${sanitizeErrorText(JSON.stringify(json))}`)
   }
   return {
-    taskId: encodeTaskId('vid', rawTaskId),
+    taskId: encodeTaskId(sub.taskPrefix || 'vid', rawTaskId),
     rawStatus: json?.status || 'queued',
     model: spec.id,
   }
@@ -604,7 +666,7 @@ export async function finalizeVideoTask(taskIdInput, {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: '{}',
+    body: JSON.stringify({ resolution: '1080p' }),
     signal: signal || AbortSignal.timeout(30_000),
   })
   const json = await parseJsonResponse(res, '升清 1080p 正片（finalize）')
@@ -628,6 +690,60 @@ export async function queryMediaTask(taskIdInput, {
   const { prefix, rawId } = parseTaskId(taskIdInput, fallbackKind)
   const fullTaskId = `${prefix}:${rawId}`
 
+  if (prefix === 'vid_volc') {
+    const res = await fetchImpl(`${baseUrl}/api/v3/contents/generations/tasks/${encodeURIComponent(rawId)}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+      },
+      signal: signal || AbortSignal.timeout(30_000),
+    })
+    const json = await parseJsonResponse(res, `查询火山视频任务（${fullTaskId}）`)
+    const statusLower = String(json?.status || '').toLowerCase()
+    if (statusLower === 'succeeded' || statusLower === 'completed' || statusLower === 'success') {
+      const videoUrl = json?.content?.video_url || json?.metadata?.url || json?.result_url || ''
+      if (!videoUrl) {
+        return {
+          status: 'failed',
+          kind: 'video',
+          taskId: fullTaskId,
+          rawStatus: json?.status,
+          error: '视频任务返回成功但缺少 content.video_url',
+          items: [],
+        }
+      }
+      return {
+        status: 'completed',
+        kind: 'video',
+        taskId: fullTaskId,
+        rawStatus: json?.status,
+        cost: json?.cost ?? null,
+        draft: null,
+        items: [{ kind: 'video_url', url: videoUrl }],
+      }
+    }
+    if (statusLower === 'failed' || statusLower === 'cancelled' || statusLower === 'expired' || statusLower === 'error') {
+      const reason = json?.error?.message || json?.message || `视频任务状态：${json?.status || statusLower}`
+      return {
+        status: 'failed',
+        kind: 'video',
+        taskId: fullTaskId,
+        rawStatus: json?.status,
+        error: sanitizeErrorText(reason),
+        items: [],
+      }
+    }
+    return {
+      status: 'pending',
+      kind: 'video',
+      taskId: fullTaskId,
+      rawStatus: json?.status || 'running',
+      progress: json?.progress ?? null,
+      items: [],
+    }
+  }
+
   if (prefix === 'vid') {
     const res = await fetchImpl(`${baseUrl}/v1/videos/${encodeURIComponent(rawId)}`, {
       method: 'GET',
@@ -640,17 +756,7 @@ export async function queryMediaTask(taskIdInput, {
     const json = await parseJsonResponse(res, `查询视频任务（${fullTaskId}）`)
     const statusLower = String(json?.status || '').toLowerCase()
     if (statusLower === 'completed' || statusLower === 'succeeded' || statusLower === 'success') {
-      const videoUrl = json?.metadata?.url || json?.result_url || json?.url || ''
-      if (!videoUrl) {
-        return {
-          status: 'pending',
-          kind: 'video',
-          taskId: fullTaskId,
-          rawStatus: json?.status || 'completed_without_url',
-          progress: json?.progress ?? null,
-          items: [],
-        }
-      }
+      const videoUrl = json?.metadata?.url || json?.result_url || json?.url || `${baseUrl}/v1/videos/${encodeURIComponent(rawId)}/content`
       return {
         status: 'completed',
         kind: 'video',

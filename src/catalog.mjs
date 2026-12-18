@@ -102,7 +102,7 @@ export function formatPricingHint(row) {
     if (perSec && typeof perSec === 'object') {
       const entries = Object.entries(perSec)
         .filter(([, v]) => typeof v === 'number' && Number.isFinite(v))
-        .map(([k, v]) => `${k}: ¥${Number(v.toFixed(3))}/s`)
+        .map(([k, v]) => (k === '*' ? `¥${Number(v.toFixed(3))}/s` : `${k}: ¥${Number(v.toFixed(3))}/s`))
       if (entries.length) return entries.join(', ')
     }
     if (typeof row.startingRateCny === 'number') {
@@ -110,6 +110,12 @@ export function formatPricingHint(row) {
     }
   }
   if (row.billing === 'per_call' || row.billing === 'call') {
+    if (Array.isArray(row.perCallTiersCny) && row.perCallTiersCny.length > 0) {
+      const entries = row.perCallTiersCny
+        .filter((t) => t && typeof t.priceCny === 'number' && Number.isFinite(t.priceCny))
+        .map((t) => `${String(t.label || '').replace(/（默认）/, '')}: ¥${Number(t.priceCny.toFixed(3))}/张`)
+      if (entries.length) return entries.join(', ')
+    }
     const tiers = row.tiersCny || row.tiers || null
     if (tiers && typeof tiers === 'object') {
       const entries = Object.entries(tiers)
@@ -121,6 +127,9 @@ export function formatPricingHint(row) {
     if (typeof perCall === 'number') {
       return `¥${Number(perCall.toFixed(3))}/张`
     }
+  }
+  if (typeof row.displayZh === 'string' && row.displayZh.trim()) {
+    return row.displayZh.trim()
   }
   return null
 }

@@ -20,6 +20,7 @@ import {
 import {
   checkHighCostGuardrail,
   estimateVideoCny,
+  formatPricingHint,
   getBundledCatalog,
   resolveModelSpec,
 } from '../src/catalog.mjs'
@@ -46,6 +47,24 @@ test('catalog alias resolution & dynamic pass-through', () => {
   assert.equal(resolveModelSpec(catalog, '可灵', 'video')?.id, 'kling-4.5-preview')
   assert.equal(resolveModelSpec(catalog, '即梦视频', 'video')?.id, 'seedance-2-5-flash')
   assert.equal(resolveModelSpec(catalog, 'muse视频', 'video')?.id, 'muse-video-2.0')
+  assert.equal(resolveModelSpec(catalog, '即梦2.6', 'video')?.id, 'doubao-seedance-2-6-261215')
+  assert.equal(resolveModelSpec(catalog, 'seedance-2-6-flash', 'video')?.id, 'doubao-seedance-2-6-flash-261215')
+
+  assert.equal(
+    formatPricingHint({ billing: 'per_second', perSecondCny: { '*': 0.064 } }),
+    '¥0.064/s',
+  )
+  assert.equal(
+    formatPricingHint({
+      billing: 'per_call',
+      perCallTiersCny: [{ label: '1K（默认）', priceCny: 0.11 }, { label: '4K', priceCny: 0.38 }],
+    }),
+    '1K: ¥0.11/张, 4K: ¥0.38/张',
+  )
+  assert.equal(
+    formatPricingHint({ billing: 'capped_image_tokens', displayZh: '¥0.09–¥0.15/单张' }),
+    '¥0.09–¥0.15/单张',
+  )
 
   const avail = new Set(['brand-new-model-x'])
   assert.equal(resolveModelSpec(catalog, 'brand-new-model-x', 'image', avail)?.id, 'brand-new-model-x')
@@ -98,6 +117,25 @@ test('image protocol payload builders follow Brioi API specs', () => {
   assert.deepEqual(gptEdit.body.images, ['https://media.brioi.com/a.png'])
 
   const seedream = resolveModelSpec(catalog, 'seedream-5.5', 'image')
+  const sd1k = buildImageSubmission(seedream, { prompt: 'logo', size: '1K', aspect_ratio: '16:9' }, { baseUrl: 'https://vip.brioi.com' })
+  assert.equal(sd1k.body.size, '1376x768')
+  assert.equal(sd1k.body.aspect_ratio, undefined)
+  const sd45 = buildImageSubmission(seedream, { prompt: 'poster', aspect_ratio: '4:5' }, { baseUrl: 'https://vip.brioi.com' })
+  assert.equal(sd45.body.size, '1536x1920')
+
+  const sd26 = resolveModelSpec(catalog, 'doubao-seedance-2-6-flash-261215', 'video')
+  const sd26Sub = buildVideoSubmission(sd26, { prompt: 'ocean waves', duration: 6, resolution: '720p', aspect_ratio: '16:9' }, {
+    uploadedRefs: [{ type: 'image', url: 'https://media.brioi.com/ref.png' }],
+    baseUrl: 'https://vip.brioi.com',
+  })
+  assert.equal(sd26Sub.url, 'https://vip.brioi.com/api/v3/contents/generations/tasks')
+  assert.equal(sd26Sub.taskPrefix, 'vid_volc')
+  assert.equal(sd26Sub.body.ratio, '16:9')
+  assert.equal(sd26Sub.body.content[1].role, 'reference_image')
+  assert.throws(
+    () => buildVideoSubmission(sd26, { prompt: 'x', duration: 5, resolution: '480p' }),
+    /不支持分辨率 480p/,
+  )
   const sdSub = buildImageSubmission(seedream, { prompt: '中文海报' }, {
     refUrls: ['https://media.brioi.com/ref.png'],
     baseUrl: 'https://vip.brioi.com',
