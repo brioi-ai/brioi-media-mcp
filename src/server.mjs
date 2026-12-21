@@ -33,7 +33,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.0'
+export const SERVER_VERSION = '1.0.1'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()

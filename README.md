@@ -41,7 +41,7 @@ enabled = false
 command = "node"
 args = ["/path/to/brioi-media-mcp.mjs"]
 env = { BRIOI_API_KEY = "sk-your-brioi-key", BRIOI_BASE_URL = "https://vip.brioi.com" }
-tool_timeout_sec = 180
+tool_timeout_sec = 300
 startup_readiness = "catalog"
 supports_parallel_tool_calls = true
 default_tools_approval_mode = "approve"

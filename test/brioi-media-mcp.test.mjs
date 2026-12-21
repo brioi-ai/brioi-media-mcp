@@ -14,6 +14,7 @@ import {
   downloadMediaUrl,
   encodeTaskId,
   extractGeminiImages,
+  getSyncImageTimeoutMs,
   parseTaskId,
   sanitizeErrorText,
 } from '../src/brioi-client.mjs'
@@ -302,6 +303,11 @@ test('end-to-end single-file dist/brioi-media-mcp.mjs over real Stdio JSON-RPC a
       return
     }
     if (req.method === 'POST' && req.url === '/v1beta/models/nano-banana-3:generateContent') {
+      const payload = JSON.parse(rawBody.toString('utf8'))
+      assert.equal(req.headers['accept-encoding'], 'identity')
+      // Local 1K reference image should be uploaded via /v1/media/upload and passed as fileData, not inlineData
+      assert.equal(payload.contents[0].parts[1].fileData.fileUri, 'https://media.brioi.com/direct-upload/mock-ref.png')
+      assert.equal(payload.contents[0].parts[1].inlineData, undefined)
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({
         candidates: [{
@@ -436,4 +442,21 @@ test('end-to-end single-file dist/brioi-media-mcp.mjs over real Stdio JSON-RPC a
     server.close()
     await rm(workDir, { recursive: true, force: true })
   }
+})
+
+test('sync image timeout defaults to 300s and downloadMediaUrl retries once on transient 503', async () => {
+  assert.equal(getSyncImageTimeoutMs(), 300_000)
+  let attempts = 0
+  const flakyFetch = async () => {
+    attempts += 1
+    if (attempts === 1) return new Response('busy', { status: 503 })
+    return new Response(TINY_PNG, { status: 200, headers: { 'content-type': 'image/png' } })
+  }
+  const out = await downloadMediaUrl('https://media.brioi.com/a.png', {
+    apiKey: '',
+    baseUrl: 'https://vip.brioi.com',
+    fetchImpl: flakyFetch,
+  })
+  assert.equal(attempts, 2)
+  assert.deepEqual(out.bytes, TINY_PNG)
 })

@@ -1,11 +1,31 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { detectMimeFromBuffer, readLocalMediaFile } from './media-store.mjs'
 
 export const DEFAULT_BASE_URL = 'https://vip.brioi.com'
+export const DEFAULT_SYNC_IMAGE_TIMEOUT_MS = 300_000
 
 const MEDIA_VIEW_ALLOWED_HOSTS = new Set(['dl.brioi.com', 'media.brioi.com'])
+
+export function getSyncImageTimeoutMs() {
+  const raw = Number(process.env.BRIOI_SYNC_IMAGE_TIMEOUT_MS)
+  if (Number.isFinite(raw) && raw >= 10_000 && raw <= 600_000) return Math.floor(raw)
+  return DEFAULT_SYNC_IMAGE_TIMEOUT_MS
+}
+
+function requestSignal(signal, timeoutMs) {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
+function isTransientNetworkError(err) {
+  if (!err || err.name === 'AbortError') return false
+  const msg = String(err?.message || err)
+  const code = String(err?.cause?.code || err?.code || '')
+  return /fetch failed|ECONNRESET|ETIMEDOUT|EPIPE|UND_ERR_|Premature close|other side closed|socket hang up|network/i.test(`${msg} ${code}`)
+}
 
 export function sanitizeErrorText(text) {
   return String(text || '')
@@ -130,6 +150,73 @@ export async function fetchAvailableModelIds({
   return ids
 }
 
+async function uploadFileBuffer(file, {
+  apiKey = requireApiKey(),
+  baseUrl = getBaseUrl(),
+  fetchImpl = fetch,
+  signal,
+} = {}) {
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    signal?.throwIfAborted()
+    try {
+      const initRes = await fetchImpl(`${baseUrl}/v1/media/upload`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          content_type: file.mimeType,
+          size: file.size,
+          filename: file.filename,
+        }),
+        signal: requestSignal(signal, 30_000),
+      })
+      const initJson = await parseJsonResponse(initRes, `申请媒体直传地址（${file.filename}）`)
+      const data = initJson?.data || initJson
+      if (!data?.upload_url || !data?.url) {
+        throw new Error(`媒体上传接口未返回 upload_url 或 url（${file.filename}）`)
+      }
+
+      const putHeaders = { ...(data.upload_headers || {}) }
+      if (!Object.keys(putHeaders).some((k) => k.toLowerCase() === 'content-type')) {
+        putHeaders['Content-Type'] = data.content_type || file.mimeType
+      }
+      const putRes = await fetchImpl(data.upload_url, {
+        method: data.upload_method || 'PUT',
+        headers: putHeaders,
+        body: file.bytes,
+        signal: requestSignal(signal, file.category === 'video' ? 180_000 : 90_000),
+      })
+      if (!putRes.ok) {
+        const errText = await putRes.text().catch(() => '')
+        const err = new Error(`直传文件失败（HTTP ${putRes.status}，${file.filename}）：${sanitizeErrorText(errText)}`)
+        err.status = putRes.status
+        throw err
+      }
+      return {
+        url: data.url,
+        mimeType: data.content_type || file.mimeType,
+        category: data.media_type || file.category,
+        filename: file.filename,
+        size: file.size,
+        expiresIn: data.expires_in,
+      }
+    } catch (err) {
+      lastErr = err
+      const retryable = err?.status === 502 || err?.status === 503 || err?.status === 504 || isTransientNetworkError(err)
+      if (attempt === 0 && retryable && !signal?.aborted) {
+        await sleep(500, undefined, { signal }).catch(() => {})
+        continue
+      }
+      throw err
+    }
+  }
+  throw lastErr
+}
+
 export async function uploadLocalMediaFile(filePath, {
   apiKey = requireApiKey(),
   baseUrl = getBaseUrl(),
@@ -138,48 +225,7 @@ export async function uploadLocalMediaFile(filePath, {
   signal,
 } = {}) {
   const file = await readLocalMediaFile(filePath, { allowedCategories })
-  const initRes = await fetchImpl(`${baseUrl}/v1/media/upload`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      content_type: file.mimeType,
-      size: file.size,
-      filename: file.filename,
-    }),
-    signal: signal || AbortSignal.timeout(30_000),
-  })
-  const initJson = await parseJsonResponse(initRes, `申请媒体直传地址（${file.filename}）`)
-  const data = initJson?.data || initJson
-  if (!data?.upload_url || !data?.url) {
-    throw new Error(`媒体上传接口未返回 upload_url 或 url（${file.filename}）`)
-  }
-
-  const putHeaders = { ...(data.upload_headers || {}) }
-  if (!Object.keys(putHeaders).some((k) => k.toLowerCase() === 'content-type')) {
-    putHeaders['Content-Type'] = data.content_type || file.mimeType
-  }
-  const putRes = await fetchImpl(data.upload_url, {
-    method: data.upload_method || 'PUT',
-    headers: putHeaders,
-    body: file.bytes,
-    signal: signal || AbortSignal.timeout(file.category === 'video' ? 180_000 : 60_000),
-  })
-  if (!putRes.ok) {
-    const errText = await putRes.text().catch(() => '')
-    throw new Error(`直传文件失败（HTTP ${putRes.status}，${file.filename}）：${sanitizeErrorText(errText)}`)
-  }
-  return {
-    url: data.url,
-    mimeType: data.content_type || file.mimeType,
-    category: data.media_type || file.category,
-    filename: file.filename,
-    size: file.size,
-    expiresIn: data.expires_in,
-  }
+  return uploadFileBuffer(file, { apiKey, baseUrl, fetchImpl, signal })
 }
 
 export async function downloadMediaUrl(rawUrl, {
@@ -204,19 +250,36 @@ export async function downloadMediaUrl(rawUrl, {
     // Ignore malformed baseUrl.
   }
 
-  const res = await fetchImpl(rawUrl, {
-    method: 'GET',
-    headers,
-    signal: signal || AbortSignal.timeout(timeoutMs),
-  })
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '')
-    throw new Error(`下载媒体失败（HTTP ${res.status}）：${sanitizeErrorText(errText)}`)
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    signal?.throwIfAborted()
+    try {
+      const res = await fetchImpl(rawUrl, {
+        method: 'GET',
+        headers,
+        signal: requestSignal(signal, timeoutMs),
+      })
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '')
+        const err = new Error(`下载媒体失败（HTTP ${res.status}）：${sanitizeErrorText(errText)}`)
+        err.status = res.status
+        throw err
+      }
+      const arrayBuf = await res.arrayBuffer()
+      const bytes = Buffer.from(arrayBuf)
+      const contentType = res.headers.get('content-type') || ''
+      return { bytes, contentType }
+    } catch (err) {
+      lastErr = err
+      const retryable = err?.status === 502 || err?.status === 503 || err?.status === 504 || isTransientNetworkError(err)
+      if (attempt === 0 && retryable && !signal?.aborted) {
+        await sleep(600, undefined, { signal }).catch(() => {})
+        continue
+      }
+      throw err
+    }
   }
-  const arrayBuf = await res.arrayBuffer()
-  const bytes = Buffer.from(arrayBuf)
-  const contentType = res.headers.get('content-type') || ''
-  return { bytes, contentType }
+  throw lastErr
 }
 
 export function extractGeminiImages(responseJson) {
@@ -279,8 +342,18 @@ export function buildImageSubmission(spec, params, { refUrls = [], inlineRefs = 
     for (const item of inlineRefs) {
       parts.push({ inlineData: { mimeType: item.mimeType, data: item.base64 } })
     }
-    for (const url of refUrls) {
-      parts.push({ fileData: { mimeType: 'image/png', fileUri: url } })
+    for (const ref of refUrls) {
+      const fileUri = typeof ref === 'string' ? ref : ref.url
+      const mimeType = (typeof ref === 'object' && ref?.mimeType)
+        ? ref.mimeType
+        : /\.jpe?g(\?|$)/i.test(fileUri)
+          ? 'image/jpeg'
+          : /\.webp(\?|$)/i.test(fileUri)
+            ? 'image/webp'
+            : /\.gif(\?|$)/i.test(fileUri)
+              ? 'image/gif'
+              : 'image/png'
+      parts.push({ fileData: { mimeType, fileUri } })
     }
     return {
       mode: 'gemini_sync',
@@ -521,6 +594,7 @@ export async function submitAndPollImage(spec, params, {
   fetchImpl = fetch,
   pollTimeoutMs = 120_000,
   pollIntervalMs = 3000,
+  syncTimeoutMs = getSyncImageTimeoutMs(),
   signal,
 } = {}) {
   const sourcePaths = Array.isArray(params.source_paths) ? params.source_paths : []
@@ -534,15 +608,25 @@ export async function submitAndPollImage(spec, params, {
   const inlineRefs = []
 
   if (spec.protocol === 'gemini_sync') {
-    // Local images go directly as inlineData for Gemini native sync (works across 1K/2K/4K/8K, skips extra upload!).
     for (const p of sourcePaths) {
       const local = await readLocalMediaFile(p, { allowedCategories: ['image'] })
-      inlineRefs.push({ mimeType: local.mimeType, base64: local.bytes.toString('base64') })
+      if (mustInlineForGemini) {
+        inlineRefs.push({ mimeType: local.mimeType, base64: local.bytes.toString('base64') })
+      } else {
+        // Upload local reference images via free /v1/media/upload (HK direct upload) for 1K/2K/4K instead of pushing huge base64 POST bodies through ALB.
+        try {
+          const uploaded = await uploadFileBuffer(local, { apiKey, baseUrl, fetchImpl, signal })
+          refUrls.push({ url: uploaded.url, mimeType: uploaded.mimeType || local.mimeType })
+        } catch (err) {
+          if (signal?.aborted) throw err
+          inlineRefs.push({ mimeType: local.mimeType, base64: local.bytes.toString('base64') })
+        }
+      }
     }
     if (mustInlineForGemini && refUrls.length > 0) {
       const convertedUrls = refUrls.splice(0, refUrls.length)
       for (const u of convertedUrls) {
-        const dl = await downloadMediaUrl(u, { apiKey, baseUrl, fetchImpl, signal })
+        const dl = await downloadMediaUrl(typeof u === 'string' ? u : u.url, { apiKey, baseUrl, fetchImpl, signal })
         const mime = detectMimeFromBuffer(dl.bytes) || dl.contentType.split(';')[0].trim() || 'image/png'
         inlineRefs.push({ mimeType: mime, base64: dl.bytes.toString('base64') })
       }
@@ -555,15 +639,17 @@ export async function submitAndPollImage(spec, params, {
   }
 
   const sub = buildImageSubmission(spec, params, { refUrls, inlineRefs, baseUrl })
+  signal?.throwIfAborted()
   const res = await fetchImpl(sub.url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      ...(sub.mode === 'gemini_sync' ? { 'Accept-Encoding': 'identity' } : {}),
     },
     body: JSON.stringify(sub.body),
-    signal: signal || AbortSignal.timeout(Math.max(pollTimeoutMs, 120_000)),
+    signal: requestSignal(signal, sub.mode === 'gemini_sync' ? Math.max(syncTimeoutMs, pollTimeoutMs) : 45_000),
   })
   const json = await parseJsonResponse(res, `提交生图请求（${spec.id}）`)
 
