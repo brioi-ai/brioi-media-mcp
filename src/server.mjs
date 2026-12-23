@@ -1,6 +1,7 @@
 import { isAbsolute, join } from 'node:path'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { validateImageOptions } from './midjourney.mjs'
 import { checkImageCount, checkPrompt, checkVideoReferences } from './media-limits.mjs'
 import {
   buildMediaViewUrl,
@@ -35,7 +36,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.2'
+export const SERVER_VERSION = '1.0.3'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()
@@ -167,9 +168,11 @@ export function createBrioiMediaServer(deps = {}) {
     'brioi_generate_image',
     {
       title: 'Brioi 多模型生图与改图',
-      description: '调用 Brioi 按量计费接口生成或编辑图片，自动保存高清原图到本机并输出预览。支持 Nano Banana 3、GPT Image 2/2.6、Seedream 5.5、Muse Image 2.0 等全系模型（支持中文别名如“香蕉”“即梦”“GPT”）。单张传 prompt，同题多版传 variants（1–4），多条不同描述传 prompts（2–4）。修改已有图传 source_paths（支持本机绝对路径或刚生成的文件名）。回复中请原样保留工具输出的 Markdown 图片行。',
+      description: '调用 Brioi 按量计费接口生成或编辑图片，自动保存高清原图到本机并输出预览。支持 Midjourney（mj_imagine 出四宫格，mj_upscale 单独计费提取一格，任务交给 brioi_get_media_task 续查）、Nano Banana 3、GPT Image 2/2.6、Seedream 5.5、Muse Image 2.0 等全系模型（支持中文别名如“香蕉”“即梦”“GPT”）。单张传 prompt，同题多版传 variants（1–4），多条不同描述传 prompts（2–4）。修改已有图传 source_paths（支持本机绝对路径或刚生成的文件名）。回复中请原样保留工具输出的 Markdown 图片行。',
       inputSchema: {
-        prompt: z.string().trim().min(1).optional().describe('单张图片描述或编辑指令'),
+        prompt: z.string().trim().min(1).optional().describe('单张图片描述或编辑指令，Midjourney 参数写在末尾。mj_upscale 无需提示词。'),
+        parent_task_id: z.string().trim().min(1).max(200).optional().describe('仅 mj_upscale，传已完成的四宫格任务 mj:...'),
+        button: z.enum(['U1', 'U2', 'U3', 'U4']).optional().describe('仅 mj_upscale，按从左到右、从上到下选一格'),
         prompts: z.array(z.string().trim().min(1)).min(2).max(4).optional().describe('批量不同描述，一次并行生成 2–4 张（不可与 variants 或改图同用）'),
         model: z.string().trim().optional().describe('模型 ID 或中文别名（如 nano-banana-3、gpt-image-2、seedream-5.5、muse-image-2.0、即梦、香蕉），省略则自动选默认主力'),
         size: z.string().trim().optional().describe('分辨率或尺寸（如 1K/2K/4K/8K 或 1024x1024/1536x1024/auto）；8K 需用户确认并传 confirm_high_cost: true'),
@@ -201,7 +204,7 @@ export function createBrioiMediaServer(deps = {}) {
       try {
         const hasPrompt = Boolean(args?.prompt)
         const hasPrompts = Array.isArray(args?.prompts) && args.prompts.length > 0
-        if (hasPrompt === hasPrompts) {
+        if (hasPrompt === hasPrompts && !args.parent_task_id) {
           throw new Error('请在 prompt（单张/多版本）和 prompts（批量不同描述）中二选一')
         }
         const sourcePaths = (args?.source_paths || []).map(resolveUserPath).filter(Boolean)
@@ -229,7 +232,10 @@ export function createBrioiMediaServer(deps = {}) {
         }
 
         checkImageCount(spec, sourcePaths.length + sourceUrls.length)
-        for (const prompt of hasPrompts ? args.prompts : [args.prompt]) checkPrompt(spec, prompt)
+        validateImageOptions(spec, args)
+        if (spec.id !== 'mj_upscale') {
+          for (const prompt of hasPrompts ? args.prompts : [args.prompt]) checkPrompt(spec, prompt)
+        }
         const guardMsg = checkHighCostGuardrail(spec, args)
         if (guardMsg) {
           return { isError: true, content: [{ type: 'text', text: guardMsg }] }
@@ -414,10 +420,10 @@ export function createBrioiMediaServer(deps = {}) {
     'brioi_get_media_task',
     {
       title: '查询 Brioi 图片/视频任务并下载成品',
-      description: '按 task_id（如 vid:xxx、img_gen:xxx、img_edit:xxx）查询任务进度；任务完成后自动下载高清原图或 MP4 到本机 ~/Downloads/BrioiMedia，并返回预览或官网播放链接（只读不额外扣费）。',
+      description: '按 task_id（如 mj:xxx、vid:xxx、img_gen:xxx、img_edit:xxx）查询任务进度；任务完成后自动下载高清原图或 MP4 到本机 ~/Downloads/BrioiMedia，并返回预览或官网播放链接（只读不额外扣费）。',
       inputSchema: {
         task_id: z.string().trim().min(1).describe('任务 ID（优先原样传入前面返回的带前缀 task_id，如 vid:xxx、vid_volc:xxx、img_gen:xxx）'),
-        kind: z.enum(['image', 'image_edit', 'video', 'video_volcengine']).optional().describe('仅在 task_id 不带前缀时用于区分协议类型'),
+        kind: z.enum(['image', 'image_edit', 'midjourney', 'video', 'video_volcengine']).optional().describe('仅在 task_id 不带前缀时用于区分协议类型'),
         wait_seconds: z.number().int().min(0).max(30).optional().describe('若任务仍在进行中，最多短等多少秒再查一次（默认 0，上限 30）'),
         output_dir: z.string().trim().optional().describe('可选自定义保存目录，默认 ~/Downloads/BrioiMedia'),
       },
@@ -449,7 +455,9 @@ export function createBrioiMediaServer(deps = {}) {
         })
 
         while (result.status === 'pending' && Date.now() < deadline && !signal?.aborted) {
-          await new Promise((r) => setTimeout(r, Math.min(pollIntervalMs, Math.max(500, deadline - Date.now()))))
+          const interval = result.taskId.startsWith('mj:') ? Math.max(5000, pollIntervalMs) : pollIntervalMs
+          if (result.taskId.startsWith('mj:') && Date.now() + interval > deadline) break
+          await new Promise((r) => setTimeout(r, Math.min(interval, Math.max(500, deadline - Date.now()))))
           result = await queryMediaTask(args.task_id, {
             apiKey,
             baseUrl,
@@ -460,7 +468,7 @@ export function createBrioiMediaServer(deps = {}) {
         }
 
         if (result.status === 'pending') {
-          const progressText = result.progress !== null && result.progress !== undefined ? `（进度 ${result.progress}%）` : ''
+          const progressText = result.progress !== null && result.progress !== undefined ? `（进度 ${String(result.progress).replace(/%$/, "")}%）` : ''
           return {
             content: [{
               type: 'text',
@@ -469,12 +477,12 @@ export function createBrioiMediaServer(deps = {}) {
           }
         }
 
-        if (result.status === 'failed') {
+        if (result.status !== 'completed') {
           return {
             isError: true,
             content: [{
               type: 'text',
-              text: `任务 \`${result.taskId}\` 失败：${result.error || '未知错误'}（失败任务平台会自动退回预扣额度）。`,
+              text: `任务 \`${result.taskId}\` 未交付：${result.error || '未知错误'}。请核对原任务与扣费，勿重复提交。`,
             }],
           }
         }
@@ -517,6 +525,8 @@ export function createBrioiMediaServer(deps = {}) {
           lines.push(`- 本地文件：\`${file.path}\`（任务 ID：\`${result.taskId}\`）`)
           if (file.preview) previews.push(file.preview)
         })
+        const buttons = Object.keys(result.upscaleButtons || {})
+        if (buttons.length) lines.push('单独计费提取一格可使用 mj_upscale，parent_task_id 为 ' + result.taskId + '，button 可选 ' + buttons.join('、'))
         return { content: [{ type: 'text', text: lines.join('\n\n') }, ...previews] }
       } catch (err) {
         return {

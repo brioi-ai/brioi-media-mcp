@@ -4,7 +4,7 @@ Zero-dependency single-file MCP server for **Brioi** multimodal image generation
 
 - **Zero runtime dependencies**: bundled into a single `dist/brioi-media-mcp.mjs` file (Node 20+ only — no `npm install`, no `node_modules`, no `sharp`, no unsigned `.exe`).
 - **Full Brioi multimodal catalog** (auto-refreshed from `https://brioi.com/tools/media-catalog.json` + filtered by your key's live `GET /v1/models`):
-  - **Images & Editing**: `nano-banana-3` (1K–8K), `gpt-image-2` / `2.6` (with GIF), `seedream-5.5`, `muse-image-2.0`, `nano-banana-2` / `pro`, `gemini-3.1-flash-image`, `gemini-3.0-pro-image`
+  - **Images & Editing**: `mj_imagine` / `mj_upscale`, `nano-banana-3` (1K–8K), `gpt-image-2` / `2.6` (with GIF), `seedream-5.5`, `muse-image-2.0`, `nano-banana-2` / `pro`, `gemini-3.1-flash-image`, `gemini-3.0-pro-image`
   - **Videos**: `seedance-2-5-flash`, `seedance-2-5`, `kling-4.5-preview` (with 480p → 1080p finalize), `muse-video-2.0`, `pixverse-v7`, `kling-4.0`, `grok-imagine-video-1.5`, `happywan`, `gemini-omni-1.2-flash`, `omni-fast`
 - **Local reference upload & auto-save**: uploads local images/videos/audio via Brioi's free `POST /v1/media/upload`, and automatically saves generated images and MP4 videos to `~/Downloads/BrioiMedia/`.
 - **Wallet guardrails**: defaults to economical tiers (`1K` images, `480p`/`720p` 5s videos) and requires explicit user confirmation (`confirm_high_cost: true`) before submitting `8K` images, `4k`/`2k` videos, or clips longer than 10s.
@@ -19,16 +19,22 @@ Zero-dependency single-file MCP server for **Brioi** multimodal image generation
 | `brioi_get_media_task` | Yes | Checks task status and downloads finished images/MP4s to `~/Downloads/BrioiMedia/` |
 | `brioi_open_media` | Yes | Opens a saved image, video, or folder inside `~/Downloads/BrioiMedia/` with the OS default player |
 
+## Midjourney
+
+Call `brioi_generate_image` with `{"model":"mj_imagine","prompt":"a ceramic pear --v 9","aspect_ratio":"3:2"}`. One request creates one four-image grid. You can also pass reference images in `source_urls`. Use `mj-v9` for V9 or specify a version in the prompt, such as `--niji 8`.
+
+Pass the returned `mj:...` ID to `brioi_get_media_task` as `task_id`. A pending task can be checked again without submitting another paid job. To extract a single image, call `brioi_generate_image` with `{"model":"mj_upscale","parent_task_id":"mj:...","button":"U2"}`. Choose an available button from U1 to U4 in reading order. This costs one additional call and returns a new task ID.
+
 ## Quick Setup
 
 ### One-Click Desktop Installer (Recommended)
 
-Use Brioi's desktop setup script (configures Codex Desktop, Claude Desktop `3p`, and WorkBuddy with `brioi_media` automatically):
+The desktop installer sets up the unified Brioi MCP. For the standalone media tools listed here, use the manual configuration below.
 - Guide: https://brioi.com/articles/claude-codex-office-setup/
 
 ### Manual Configuration
 
-1. Download `dist/brioi-media-mcp.mjs` (or build locally with `npm ci && npm run build`).
+1. Run `npx -y @brioi-ai/media-mcp@latest` or download `dist/brioi-media-mcp.mjs` (or build locally with `npm ci && npm run build`).
 2. Add to your client config:
 
 **Codex (`~/.codex/config.toml`)**

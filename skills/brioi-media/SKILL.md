@@ -9,6 +9,7 @@ description: 使用 Brioi 统一媒体 MCP 生成或编辑图片（Nano Banana 3
 
 ## 模型选择（口语自动映射）
 
+- **Midjourney** 用 `brioi_generate_image` 选 `mj_imagine`，每次生成一张四宫格。V9 可选 `mj-v9` 或在提示词末尾写 `--v 9`。用 `brioi_get_media_task` 续查 `mj:...`。用户要求提取单图时，告知另计费，再选 `mj_upscale`，传 `parent_task_id` 和对应 `button`（U1–U4），用新任务 ID 取图。
 - **默认画图 / 高精度 / 多轮改图** → `nano-banana-3`（别名：香蕉、Nano Banana；默认 `1K`，支持 `2K`/`4K`/`8K`）
 - **OpenAI 综合生图 / 精细改图 / GIF 动图** → `gpt-image-2`（要 GIF 动图时用 `gpt-image-2.6-flare` + `output_format: "gif"`）
 - **中文海报排版 / 性价比生图** → `seedream-5.5`（别名：即梦、豆包画图）

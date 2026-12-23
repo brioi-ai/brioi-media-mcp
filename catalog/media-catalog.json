@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-12-23",
-  "revision": 4,
+  "revision": 5,
   "defaultImageModel": "nano-banana-3",
   "defaultVideoModel": "seedance-2-5-flash",
   "mediaViewBaseUrl": "https://brioi.com/tools/media-view/",
@@ -214,6 +214,35 @@
       "defaultSize": "1K",
       "aspectRatios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
       "defaultAspectRatio": "1:1"
+    },
+    {
+      "id": "mj_imagine",
+      "kind": "image",
+      "protocol": "midjourney",
+      "title": "Midjourney Imagine",
+      "summary": "文生图四宫格，支持参考图与 --ar、--v 9、--niji 8，按任务计费。",
+      "aliases": [
+        "midjourney",
+        "mj",
+        "mj-imagine",
+        "mj-v9",
+        "mjv9",
+        "midjourney-v9",
+        "midjourneyv9"
+      ],
+      "supportsEdit": false
+    },
+    {
+      "id": "mj_upscale",
+      "kind": "image",
+      "protocol": "midjourney",
+      "title": "Midjourney Upscale",
+      "summary": "从成功的四宫格中提取单图，传 parent_task_id 和 button（U1–U4），单独计费。",
+      "aliases": [
+        "mj-upscale"
+      ],
+      "maxRefImages": 0,
+      "supportsEdit": false
     },
     {
       "id": "doubao-seedance-2-6-flash-261215",

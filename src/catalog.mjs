@@ -55,6 +55,9 @@ export async function loadCatalog({
             }
             value = { ...remote, models: [...models.values()] }
           }
+          // Newer remote catalogs can omit protocols known only to this binary.
+          const extra = bundledCatalog.models.filter(m => m.protocol === 'midjourney' && !value.models.some(r => r.id === m.id))
+          if (extra.length) value = { ...value, models: [...value.models, ...extra] }
           cache.catalog = { value, expiresAt: now + CACHE_TTL_MS }
           return value
         }
@@ -187,6 +190,9 @@ export function resolveModelSpec(catalog, inputModel, kind, availableModelIds = 
   if (exact) return exact
 
   const needle = normalizeToken(raw)
+  const mj = pool.find(m => m.protocol === 'midjourney' && [m.id, m.title, ...m.aliases].some(
+    alias => normalizeToken(alias).replaceAll('-', '') === needle.replaceAll('-', '')))
+  if (mj) return mj
   const aliasHit = pool.find((m) => {
     if (normalizeToken(m.id) === needle) return true
     if (normalizeToken(m.title) === needle) return true
@@ -194,8 +200,11 @@ export function resolveModelSpec(catalog, inputModel, kind, availableModelIds = 
   })
   if (aliasHit) return aliasHit
 
+  // A partial MJ match must never spend credits on another action or /v1/images.
+  if (/^(?:mj|midjourney)/i.test(raw)) return null
   // Fuzzy substring match on aliases or IDs for colloquial requests (e.g. "即梦5.5", "可灵4.5")
   const fuzzyHit = pool.find((m) => {
+    if (m.protocol === 'midjourney') return false
     if (normalizeToken(m.id).includes(needle) || needle.includes(normalizeToken(m.id))) return true
     return Array.isArray(m.aliases) && m.aliases.some((a) => {
       const na = normalizeToken(a)
