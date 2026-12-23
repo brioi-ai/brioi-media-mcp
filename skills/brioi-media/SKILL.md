@@ -17,6 +17,7 @@ description: 使用 Brioi 统一媒体 MCP 生成或编辑图片（Nano Banana 3
 - **默认做视频 / 快速性价比** → `seedance-2-5-flash`（别名：即梦视频；默认 `720p` 5s）或 `muse-video-2.0`（21:9 电影感）
 - **电影感 / 首尾帧 / 样片升清** → `kling-4.5-preview`（别名：可灵；默认 `480p` 样片 5s，满意后再升清 1080p）
 - **灵动短视频 / 动画** → `pixverse-v7`、`grok-imagine-video-1.5`
+- HappyWan、HappyWan Prime 和 PixVerse V7 带参考视频时，`reference_video_seconds` 必填，按全部参考视频的实际时长求和，`duration` 只填输出时长。HappyWan 两版每段至少 2 秒、合计最多 45 秒，PixVerse V7 合计最多 30 秒。
 - 不确定当前密钥有哪些模型或需要报参考单价时，先调用 `brioi_list_media_models`（只读免费）。
 
 ## 关键操作纪律

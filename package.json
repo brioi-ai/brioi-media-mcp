@@ -1,6 +1,6 @@
 {
   "name": "@brioi-ai/media-mcp",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Zero-dependency single-file MCP server for Brioi multimodal image generation, editing, and video generation (Codex Desktop, Claude Desktop, WorkBuddy, Cursor).",
   "type": "module",
   "license": "MIT",

@@ -150,24 +150,25 @@ export function formatPricingHint(row) {
   return null
 }
 
+function secondRate(map, resolution) {
+  if (!map || typeof map !== 'object') return null
+  const key = Object.keys(map).find(k => k.toLowerCase() === String(resolution || '').toLowerCase()) ?? '*'
+  const rate = map[key]
+  return Number.isFinite(rate) && rate > 0 ? rate : null
+}
+
 export function estimateVideoCny(row, {
   modelId = row?.id, resolution, duration, referenceVideoSeconds, hasRefVideo = referenceVideoSeconds != null,
 } = {}) {
   if (!row || typeof row !== 'object') return null
   const input = billableReferenceSeconds(modelId, hasRefVideo, referenceVideoSeconds)
   if (input === null) return null
-  const secs = Number(duration || 5) + input
+  const baseMap = row.perSecondCny || row.perSecond
   const refMap = row.referenceVideoPerSecondCny || row.referenceVideoPerSecond
-  const map = hasRefVideo && (refMap || modelId === 'happywan-prime') ? refMap : (row.perSecondCny || row.perSecond)
-  if (map && typeof map === 'object') {
-    const key = Object.keys(map).find((k) => k.toLowerCase() === String(resolution || '').toLowerCase())
-      || (Object.hasOwn(map, '*') ? '*' : null)
-    const rate = key ? map[key] : null
-    if (typeof rate === 'number' && Number.isFinite(rate)) {
-      return Number((rate * secs).toFixed(2))
-    }
-  }
-  return null
+  const outputRate = secondRate(hasRefVideo && !input && refMap ? refMap : baseMap, resolution)
+  const inputRate = input && (refMap || modelId === 'happywan-prime') ? secondRate(refMap, resolution) : outputRate
+  if (!outputRate || !inputRate) return null
+  return Number((outputRate * Number(duration ?? 5) + inputRate * input).toFixed(2))
 }
 
 export function resolveModelSpec(catalog, inputModel, kind, availableModelIds = null) {

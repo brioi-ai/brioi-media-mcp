@@ -50,16 +50,17 @@ test('legacy reference prices require a matching resolution and input duration',
   const model = { id: 'happywan-prime', perSecondCny: { '720p': 1 }, referenceVideoPerSecondCny: { '720p': 0.3 } }
   assert.equal(estimateVideoCny(model, { resolution: '720p', duration: 5 }), 5)
   assert.equal(estimateVideoCny(model, { resolution: '720p', hasRefVideo: true }), null)
-  assert.equal(estimateVideoCny(model, { resolution: '720p', referenceVideoSeconds: 2.5 }), 2.25)
+  assert.equal(estimateVideoCny(model, { resolution: '720p', referenceVideoSeconds: 2.5 }), 5.75)
   assert.equal(estimateVideoCny(model, { resolution: '1080p', referenceVideoSeconds: 10 }), null)
 })
 
 test('legacy video quotes bill total input seconds in the confirmation and submission', async t => {
   const { posts, call } = await connect(t, [
+    { id: 'happywan', perSecondCny: { '720p': 0.294 }, referenceVideoPerSecondCny: { '720p': 0.294 } },
     { id: 'happywan-prime', perSecondCny: { '720p': 0.508846 }, referenceVideoPerSecondCny: { '720p': 0.305308 } },
     { id: 'pixverse-v7', perSecondCny: { '720p': 0.2816 } },
   ])
-  for (const [model, expected] of [['happywan-prime', '¥6.41'], ['pixverse-v7', '¥5.91']]) {
+  for (const [model, expected] of [['happywan', '¥6.17'], ['happywan-prime', '¥8.65'], ['pixverse-v7', '¥5.91']]) {
     const args = { model, prompt: 'test', duration: 11, reference_files: ['https://example.org/a.mp4?test=1'] }
     const before = posts.length
     for (const reference_video_seconds of [undefined, 46]) {
@@ -79,6 +80,21 @@ test('legacy video quotes bill total input seconds in the confirmation and submi
     assert.equal(posts.at(-1).duration, 11)
     assert.equal(posts.at(-1).reference_video_seconds, undefined)
   }
+})
+
+test('legacy HappyWan rejects impossible reference totals before local file access', async t => {
+  const { posts, call } = await connect(t)
+  for (const model of ['happywan', 'happywan-prime']) {
+    const args = { model, prompt: 'ok', reference_files: ['/missing.mp4', 'https://example.org/clip.mov'] }
+    for (const reference_video_seconds of [1, 3.99]) {
+      const err = await call('video', { ...args, reference_video_seconds, confirm_high_cost: true })
+      assert.ok(err.isError)
+      assert.match(err.content[0].text, /reference_video_seconds.*4/)
+    }
+    const valid = await call('video', { ...args, reference_video_seconds: 4, duration: 11 })
+    assert.match(valid.content[0].text, /confirm_high_cost/)
+  }
+  assert.equal(posts.length, 0)
 })
 
 test('legacy frame checks run before local reads and before submission', async t => {

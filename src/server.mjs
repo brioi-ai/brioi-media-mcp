@@ -36,7 +36,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.3'
+export const SERVER_VERSION = '1.0.4'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()
@@ -317,7 +317,7 @@ export function createBrioiMediaServer(deps = {}) {
         first_frame: z.string().trim().optional().describe('首帧图片（本机路径或公网 HTTPS URL，本机文件自动免费直传）'),
         last_frame: z.string().trim().optional().describe('尾帧图片（本机路径或公网 HTTPS URL）'),
         reference_files: z.array(z.string().trim().min(1)).max(70).optional().describe('普通参考图片/视频/音频列表（本机路径或公网 HTTPS URL，在 prompt 中可用 @图片1、@视频1、@音频1 引用）'),
-        reference_video_seconds: z.number().positive().max(360).optional().describe('所有参考视频的合计秒数，不含输出时长。HappyWan Prime（最多 45 秒）和 PixVerse V7（最多 30 秒）传入参考视频时必填。'),
+        reference_video_seconds: z.number().positive().max(360).optional().describe('所有参考视频的合计秒数，不含输出时长。HappyWan 标准版和 Prime（每段至少 2 秒，合计最多 45 秒）及 PixVerse V7（最多 30 秒）传入参考视频时必填。'),
         generate_audio: z.boolean().optional().describe('是否生成原生伴音（PixVerse / HappyWan 支持）'),
         mute_voice: z.boolean().optional().describe('人物静音仅保留环境音（Muse Video 2.0 支持）'),
         camera_motion: z.string().trim().optional().describe('运镜方式（Muse Video 2.0 支持，如 zoom_in、pan_left、orbit）'),
