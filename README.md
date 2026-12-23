@@ -19,6 +19,11 @@ Zero-dependency single-file MCP server for **Brioi** multimodal image generation
 | `brioi_get_media_task` | Yes | Checks task status and downloads finished images/MP4s to `~/Downloads/BrioiMedia/` |
 | `brioi_open_media` | Yes | Opens a saved image, video, or folder inside `~/Downloads/BrioiMedia/` with the OS default player |
 
+## Video references
+
+- When using reference videos with [HappyWan Prime](https://docs.brioi.com/2556108m0.md) or [PixVerse V7](https://docs.brioi.com/2567878m0.md), set `reference_video_seconds` to the combined input duration (up to 45s or 30s respectively). Keep `duration` set to the output length. A 10s input and 5s output are billed for 15s. Estimates use the supplied duration. The initial hold may be higher.
+- For Seedance 2.0, 2.5, 2.6, Gemini Omni 1.2 Flash and MiniMax H3, use either strict frames or `reference_files` in one request. Seedance and Gemini Omni require `first_frame` with `last_frame`. MiniMax H3 also accepts a standalone `last_frame`.
+
 ## Midjourney
 
 Call `brioi_generate_image` with `{"model":"mj_imagine","prompt":"a ceramic pear --v 9","aspect_ratio":"3:2"}`. One request creates one four-image grid. You can also pass reference images in `source_urls`. Use `mj-v9` for V9 or specify a version in the prompt, such as `--niji 8`.

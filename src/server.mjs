@@ -317,6 +317,7 @@ export function createBrioiMediaServer(deps = {}) {
         first_frame: z.string().trim().optional().describe('首帧图片（本机路径或公网 HTTPS URL，本机文件自动免费直传）'),
         last_frame: z.string().trim().optional().describe('尾帧图片（本机路径或公网 HTTPS URL）'),
         reference_files: z.array(z.string().trim().min(1)).max(70).optional().describe('普通参考图片/视频/音频列表（本机路径或公网 HTTPS URL，在 prompt 中可用 @图片1、@视频1、@音频1 引用）'),
+        reference_video_seconds: z.number().positive().max(360).optional().describe('所有参考视频的合计秒数，不含输出时长。HappyWan Prime（最多 45 秒）和 PixVerse V7（最多 30 秒）传入参考视频时必填。'),
         generate_audio: z.boolean().optional().describe('是否生成原生伴音（PixVerse / HappyWan 支持）'),
         mute_voice: z.boolean().optional().describe('人物静音仅保留环境音（Muse Video 2.0 支持）'),
         camera_motion: z.string().trim().optional().describe('运镜方式（Muse Video 2.0 支持，如 zoom_in、pan_left、orbit）'),
@@ -369,14 +370,18 @@ export function createBrioiMediaServer(deps = {}) {
         }
 
         checkPrompt(spec, args.prompt, args.first_frame || args.last_frame || args.reference_files?.length)
-        checkVideoReferences(spec, args, (args.reference_files || []).map(referenceType))
+        const types = (args.reference_files || []).map(referenceType)
+        checkVideoReferences(spec, args, types)
+        const hasRefVideo = types.includes('video')
+        if (args.reference_video_seconds && !hasRefVideo) throw new Error('reference_video_seconds requires a video in reference_files')
+        const resLabel = args.resolution || spec.defaultResolution || 'default'
+        const durLabel = args.duration ?? spec.defaultDuration ?? 5
+        const est = estimateVideoCny(findPricingRow(pricing, spec.id), {
+          modelId: spec.id, resolution: resLabel, duration: durLabel,
+          hasRefVideo, referenceVideoSeconds: args.reference_video_seconds,
+        })
         const guardMsg = checkHighCostGuardrail(spec, args)
         if (guardMsg) {
-          const priceRow = findPricingRow(pricing, spec.id)
-          const est = estimateVideoCny(priceRow, {
-            resolution: args?.resolution || spec.defaultResolution,
-            duration: args?.duration ?? spec.defaultDuration ?? 5,
-          })
           const priceNote = est !== null ? `（参考预估约 ¥${est}，实际以账号分组倍率为准）` : ''
           return { isError: true, content: [{ type: 'text', text: `${guardMsg}${priceNote}` }] }
         }
@@ -391,11 +396,6 @@ export function createBrioiMediaServer(deps = {}) {
         }
 
         const submitted = await submitVideoTask(spec, normalizedArgs, { apiKey, baseUrl, fetchImpl, signal })
-        const resLabel = args?.resolution || spec.defaultResolution || 'default'
-        const durLabel = args?.duration ?? spec.defaultDuration ?? 5
-        const priceRow = findPricingRow(pricing, spec.id)
-        const est = estimateVideoCny(priceRow, { resolution: resLabel, duration: durLabel })
-
         const lines = [
           `已提交视频生成任务！`,
           `- 任务 ID：\`${submitted.taskId}\``,

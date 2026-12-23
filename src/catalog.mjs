@@ -1,3 +1,4 @@
+import { billableReferenceSeconds } from './media-limits.mjs'
 import bundledCatalog from '../catalog/media-catalog.json' with { type: 'json' }
 
 const DEFAULT_CATALOG_URL = 'https://brioi.com/tools/media-catalog.json'
@@ -149,15 +150,18 @@ export function formatPricingHint(row) {
   return null
 }
 
-export function estimateVideoCny(row, { resolution, duration, hasRefVideo = false } = {}) {
+export function estimateVideoCny(row, {
+  modelId = row?.id, resolution, duration, referenceVideoSeconds, hasRefVideo = referenceVideoSeconds != null,
+} = {}) {
   if (!row || typeof row !== 'object') return null
-  const secs = Number(duration || 5)
-  const map = hasRefVideo && (row.referenceVideoPerSecondCny || row.referenceVideoPerSecond)
-    ? (row.referenceVideoPerSecondCny || row.referenceVideoPerSecond)
-    : (row.perSecondCny || row.perSecond)
+  const input = billableReferenceSeconds(modelId, hasRefVideo, referenceVideoSeconds)
+  if (input === null) return null
+  const secs = Number(duration || 5) + input
+  const refMap = row.referenceVideoPerSecondCny || row.referenceVideoPerSecond
+  const map = hasRefVideo && (refMap || modelId === 'happywan-prime') ? refMap : (row.perSecondCny || row.perSecond)
   if (map && typeof map === 'object') {
     const key = Object.keys(map).find((k) => k.toLowerCase() === String(resolution || '').toLowerCase())
-      || Object.keys(map)[0]
+      || (Object.hasOwn(map, '*') ? '*' : null)
     const rate = key ? map[key] : null
     if (typeof rate === 'number' && Number.isFinite(rate)) {
       return Number((rate * secs).toFixed(2))

@@ -723,12 +723,13 @@ export async function submitVideoTask(spec, params, {
   async function addRef(input, role = '') {
     const raw = String(input || '').trim()
     if (!raw) return
+    const type = role ? 'image' : referenceType(raw)
     if (/^https?:\/\//i.test(raw)) {
-      const type = role ? 'image' : referenceType(raw)
       uploadedRefs.push({ type, url: raw, ...(role ? { role } : {}) })
       return
     }
-    const uploaded = await uploadLocalMediaFile(raw, { apiKey, baseUrl, fetchImpl, signal })
+    // Keep local file contents consistent with the type used for validation and pricing.
+    const uploaded = await uploadLocalMediaFile(raw, { apiKey, baseUrl, fetchImpl, signal, allowedCategories: [type] })
     uploadedRefs.push({ type: uploaded.category, url: uploaded.url, ...(role ? { role } : {}) })
   }
 
