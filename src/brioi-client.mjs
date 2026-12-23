@@ -472,7 +472,7 @@ export function buildImageSubmission(spec, params, { refUrls = [], inlineRefs = 
 
 export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl = getBaseUrl() } = {}) {
   const prompt = String(params.prompt || '').trim()
-  if (!prompt) throw new Error('prompt 不能为空')
+  if (!prompt && !(spec.promptOptionalWithMedia && uploadedRefs.length)) throw new Error('prompt 不能为空')
 
   if (spec.protocol === 'video_volcengine') {
     const duration = Number(params.duration ?? spec.defaultDuration ?? 5)
@@ -547,7 +547,7 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
 
   const body = {
     model: spec.id,
-    prompt,
+    ...(prompt ? { prompt } : {}),
     duration,
     aspect_ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '16:9'),
   }
@@ -570,6 +570,15 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
     })
   }
 
+  if (spec.id.startsWith('wan3.0-')) {
+    body.ratio = body.aspect_ratio
+    delete body.aspect_ratio
+    body.resolution = resolution.toUpperCase()
+    if (body.ref) {
+      body.media = body.ref.map(r => ({ type: r.role || 'reference_' + r.type, url: r.url }))
+      delete body.ref
+    }
+  }
   if (spec.id === 'pixverse-v7' && typeof params.generate_audio === 'boolean') {
     body.generate_audio = params.generate_audio
   }
@@ -683,6 +692,13 @@ export async function submitAndPollImage(spec, params, {
   return { status: 'pending', taskId: fullTaskId, items: [] }
 }
 
+export function referenceType(input) {
+  const path = input.split(/[?#]/, 1)[0]
+  if (/\.(mp4|mov|webm)$/i.test(path)) return 'video'
+  if (/\.(mp3|wav|m4a|aac|ogg)$/i.test(path)) return 'audio'
+  return 'image'
+}
+
 export async function submitVideoTask(spec, params, {
   apiKey = requireApiKey(),
   baseUrl = getBaseUrl(),
@@ -696,12 +712,7 @@ export async function submitVideoTask(spec, params, {
     const raw = String(input || '').trim()
     if (!raw) return
     if (/^https?:\/\//i.test(raw)) {
-      const lower = raw.toLowerCase()
-      const type = /\.(mp4|mov|webm)(\?|$)/.test(lower)
-        ? 'video'
-        : /\.(mp3|wav|m4a|aac|ogg)(\?|$)/.test(lower)
-          ? 'audio'
-          : 'image'
+      const type = role ? 'image' : referenceType(raw)
       uploadedRefs.push({ type, url: raw, ...(role ? { role } : {}) })
       return
     }

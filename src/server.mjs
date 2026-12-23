@@ -1,6 +1,7 @@
 import { isAbsolute, join } from 'node:path'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { checkImageCount, checkPrompt, checkVideoReferences } from './media-limits.mjs'
 import {
   buildMediaViewUrl,
   downloadMediaUrl,
@@ -10,6 +11,7 @@ import {
   loadApiKey,
   queryMediaTask,
   requireApiKey,
+  referenceType,
   sanitizeErrorText,
   submitAndPollImage,
   submitVideoTask,
@@ -33,7 +35,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.1'
+export const SERVER_VERSION = '1.0.2'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()
@@ -135,6 +137,9 @@ export function createBrioiMediaServer(deps = {}) {
             const priceHint = formatPricingHint(findPricingRow(pricing, m.id))
             const star = m.featured ? '★ ' : ''
             const caps = []
+            if (m.maxPromptChars) caps.push(`提示词 ${m.minPromptChars ?? 1}–${m.maxPromptChars} 字符`)
+            if (m.maxRefImages) caps.push(`最多 ${m.maxRefImages} 张参考图`)
+            if (m.maxRefFiles) caps.push(`参考素材合计最多 ${m.maxRefFiles} 份`)
             if (m.sizes?.length) caps.push(`尺寸: ${m.sizes.join('/')}`)
             if (m.resolutions?.length) caps.push(`清晰度: ${m.resolutions.join('/')}`)
             if (m.minDuration && m.maxDuration) caps.push(`时长: ${m.minDuration}–${m.maxDuration}s`)
@@ -174,8 +179,8 @@ export function createBrioiMediaServer(deps = {}) {
         frame_count: z.number().int().min(2).max(16).optional().describe('仅 output_format="gif" 时有效：动图帧数（2–16，默认 9）'),
         frame_duration_ms: z.number().int().min(20).max(2000).optional().describe('仅 output_format="gif" 时有效：每帧毫秒数（20–2000，默认 200）'),
         variants: z.number().int().min(1).max(4).optional().describe('同一 prompt 并行生成 1–4 个版本'),
-        source_paths: z.array(z.string().trim().min(1)).max(10).optional().describe('待编辑/参考的本机图片路径（绝对路径或 BrioiMedia 内文件名），自动免费直传'),
-        source_urls: z.array(z.string().url()).max(10).optional().describe('待编辑/参考的公网 HTTPS 图片直链'),
+        source_paths: z.array(z.string().trim().min(1)).optional().describe('待编辑/参考的本机图片路径（绝对路径或 BrioiMedia 内文件名），自动免费直传'),
+        source_urls: z.array(z.string().url()).optional().describe('待编辑/参考的公网 HTTPS 图片直链'),
         style: z.string().trim().optional().describe('风格指令（Muse Image 2.0 等支持）'),
         negative_prompt: z.string().trim().optional().describe('负向提示词（Muse Image 2.0 等支持）'),
         output_dir: z.string().trim().optional().describe('可选自定义保存目录，默认 ~/Downloads/BrioiMedia'),
@@ -223,6 +228,8 @@ export function createBrioiMediaServer(deps = {}) {
           throw new Error(`当前 API 密钥分组未开放模型「${spec.id}」。请换用 brioi_list_media_models 返回的可用模型，或在控制台改用 auto 分组密钥。`)
         }
 
+        checkImageCount(spec, sourcePaths.length + sourceUrls.length)
+        for (const prompt of hasPrompts ? args.prompts : [args.prompt]) checkPrompt(spec, prompt)
         const guardMsg = checkHighCostGuardrail(spec, args)
         if (guardMsg) {
           return { isError: true, content: [{ type: 'text', text: guardMsg }] }
@@ -296,14 +303,14 @@ export function createBrioiMediaServer(deps = {}) {
       title: 'Brioi 视频生成（异步提交）',
       description: '提交 Brioi 视频生成任务（支持 Seedance 2.5、Kling 4.5、Muse Video 2.0、PixVerse V7、Grok Video、HappyWan、Gemini Omni 等，支持文生视频、本机首尾帧与多参考素材）。为避免长时间卡住对话或超时，本工具提交后立即返回 task_id；生成通常需 1–5 分钟，请稍后调用 brioi_get_media_task 查询并自动下载成片。默认锁定经济档（480p/720p、5秒）；4k/2k 或超过 10 秒须先告知用户预估费用并确认后传 confirm_high_cost: true。',
       inputSchema: {
-        prompt: z.string().trim().min(1).optional().describe('视频画面、动作、镜头与声音描述（新建任务必填；升清 finalize_task_id 时可省略）'),
+        prompt: z.string().trim().min(1).optional().describe('视频画面、动作、镜头与声音描述（万相 3.0 传入素材后可省略；升清 finalize_task_id 时可省略）'),
         model: z.string().trim().optional().describe('视频模型 ID 或中文别名（如 seedance-2-5-flash、seedance-2-5、kling-4.5-preview、muse-video-2.0、pixverse-v7、即梦视频、可灵），省略则选默认主力'),
         duration: z.number().int().min(1).max(60).optional().describe('视频时长（整数秒，默认 5s；超过 10s 需 confirm_high_cost: true）'),
         resolution: z.string().trim().optional().describe('分辨率（如 480p、720p、1080p、2k、4k；4k/2k 需 confirm_high_cost: true）'),
         aspect_ratio: z.string().trim().optional().describe('画幅比例（如 16:9、9:16、1:1、21:9、4:3、3:4）'),
         first_frame: z.string().trim().optional().describe('首帧图片（本机路径或公网 HTTPS URL，本机文件自动免费直传）'),
         last_frame: z.string().trim().optional().describe('尾帧图片（本机路径或公网 HTTPS URL）'),
-        reference_files: z.array(z.string().trim().min(1)).max(20).optional().describe('普通参考图片/视频/音频列表（本机路径或公网 HTTPS URL，在 prompt 中可用 @图片1、@视频1、@音频1 引用）'),
+        reference_files: z.array(z.string().trim().min(1)).max(70).optional().describe('普通参考图片/视频/音频列表（本机路径或公网 HTTPS URL，在 prompt 中可用 @图片1、@视频1、@音频1 引用）'),
         generate_audio: z.boolean().optional().describe('是否生成原生伴音（PixVerse / HappyWan 支持）'),
         mute_voice: z.boolean().optional().describe('人物静音仅保留环境音（Muse Video 2.0 支持）'),
         camera_motion: z.string().trim().optional().describe('运镜方式（Muse Video 2.0 支持，如 zoom_in、pan_left、orbit）'),
@@ -338,10 +345,6 @@ export function createBrioiMediaServer(deps = {}) {
           }
         }
 
-        if (!args?.prompt) {
-          throw new Error('新建视频任务必须提供 prompt')
-        }
-
         const catalog = await loadCatalog({ fetchImpl })
         const pricing = await loadPricing({ fetchImpl })
         let availableIds = null
@@ -359,6 +362,8 @@ export function createBrioiMediaServer(deps = {}) {
           throw new Error(`当前 API 密钥分组未开放视频模型「${spec.id}」。请换用 brioi_list_media_models 返回的可用模型，或使用 auto 分组密钥。`)
         }
 
+        checkPrompt(spec, args.prompt, args.first_frame || args.last_frame || args.reference_files?.length)
+        checkVideoReferences(spec, args, (args.reference_files || []).map(referenceType))
         const guardMsg = checkHighCostGuardrail(spec, args)
         if (guardMsg) {
           const priceRow = findPricingRow(pricing, spec.id)

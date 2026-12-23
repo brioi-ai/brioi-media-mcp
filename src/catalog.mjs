@@ -43,8 +43,20 @@ export async function loadCatalog({
       if (res.ok) {
         const remote = await res.json()
         if (remote && Array.isArray(remote.models) && remote.models.length > 0) {
-          cache.catalog = { value: remote, expiresAt: now + CACHE_TTL_MS }
-          return remote
+          // Keep model limits when a CDN still serves a pre-update catalog.
+          let value = remote
+          if ((remote.revision ?? 0) < bundledCatalog.revision) {
+            const models = new Map(bundledCatalog.models.map(m => [m.id, m]))
+            for (const model of remote.models) {
+              const local = models.get(model.id)
+              const limits = Object.fromEntries(Object.entries(local ?? {}).filter(([key]) =>
+                /^(maxRef|minPrompt|maxPrompt|exclusiveFrames|supportsFirst|supportsRef)/.test(key)))
+              models.set(model.id, { ...local, ...model, ...limits })
+            }
+            value = { ...remote, models: [...models.values()] }
+          }
+          cache.catalog = { value, expiresAt: now + CACHE_TTL_MS }
+          return value
         }
       }
     } catch {
