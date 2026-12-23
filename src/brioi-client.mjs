@@ -339,6 +339,14 @@ export function buildImageSubmission(spec, params, { refUrls = [], inlineRefs = 
   if (!prompt) throw new Error('prompt 不能为空')
   if (spec.protocol === 'midjourney') return buildImagine(params, refUrls, baseUrl)
   const hasRefs = refUrls.length > 0 || inlineRefs.length > 0
+  if (spec.protocol === 'recraft_svg') {
+    if (hasRefs) throw new Error('Recraft Vector is text-only')
+    return {
+      mode: 'async_image', taskPrefix: 'img_gen',
+      url: `${baseUrl}/v1/images/async/generations`,
+      body: { model: spec.id, prompt, n: 1, aspect_ratio: params.aspect_ratio || spec.defaultAspectRatio },
+    }
+  }
 
   if (spec.protocol === 'gemini_sync') {
     const imageSize = String(params.size || spec.defaultSize || '1K').toUpperCase()
@@ -511,6 +519,7 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
       content,
       resolution,
       ratio: String(params.aspect_ratio || spec.defaultAspectRatio || '16:9'),
+      watermark: false,
       duration,
     }
     if (typeof params.generate_audio === 'boolean') {

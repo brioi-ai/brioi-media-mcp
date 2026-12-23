@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-12-23",
-  "revision": 5,
   "defaultImageModel": "nano-banana-3",
   "defaultVideoModel": "seedance-2-5-flash",
   "mediaViewBaseUrl": "https://brioi.com/tools/media-view/",
@@ -13,15 +12,43 @@
       "featured": true,
       "title": "Nano Banana 3",
       "summary": "高精度生图与多轮编辑，支持 1K–8K 同步直出（默认 1K）",
-      "aliases": ["nano-banana", "nanobanana", "nanobanana3", "nb3", "香蕉", "香蕉3", "小香蕉"],
+      "aliases": [
+        "nano-banana",
+        "nanobanana",
+        "nanobanana3",
+        "nb3",
+        "香蕉",
+        "香蕉3",
+        "小香蕉"
+      ],
       "supportsEdit": true,
       "maxRefImages": 10,
-      "sizes": ["1K", "2K", "4K", "8K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K",
+        "8K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "16:9", "9:16", "21:9"],
+      "aspectRatios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "16:9",
+        "9:16",
+        "21:9"
+      ],
       "defaultAspectRatio": "1:1",
-      "highCostSizes": ["8K"],
-      "requiresInlineRefForSizes": ["8K"]
+      "highCostSizes": [
+        "8K"
+      ],
+      "requiresInlineRefForSizes": [
+        "8K"
+      ]
     },
     {
       "id": "gpt-image-2",
@@ -30,14 +57,34 @@
       "featured": true,
       "title": "GPT Image 2",
       "summary": "OpenAI 新一代综合生图与精细改图，语义遵循强",
-      "aliases": ["gpt-image", "gpt生图", "gpt画图", "openai生图", "openai画图"],
+      "aliases": [
+        "gpt-image",
+        "gpt生图",
+        "gpt画图",
+        "openai生图",
+        "openai画图"
+      ],
       "supportsEdit": true,
       "maxRefImages": 16,
-      "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+      "sizes": [
+        "auto",
+        "1024x1024",
+        "1536x1024",
+        "1024x1536"
+      ],
       "defaultSize": "auto",
-      "qualities": ["auto", "low", "medium", "high"],
+      "qualities": [
+        "auto",
+        "low",
+        "medium",
+        "high"
+      ],
       "defaultQuality": "auto",
-      "outputFormats": ["png", "jpeg", "webp"]
+      "outputFormats": [
+        "png",
+        "jpeg",
+        "webp"
+      ]
     },
     {
       "id": "gpt-image-2.6-flare",
@@ -46,13 +93,28 @@
       "featured": false,
       "title": "GPT Image 2.6 Flare",
       "summary": "支持 PNG/JPEG/WebP 及 GIF 动图输出与参考图动画化",
-      "aliases": ["gpt-image-2.6", "gpt-gif", "动图", "gif"],
+      "aliases": [
+        "gpt-image-2.6",
+        "gpt-gif",
+        "动图",
+        "gif"
+      ],
       "supportsEdit": true,
       "supportsGif": true,
       "maxRefImages": 16,
-      "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+      "sizes": [
+        "auto",
+        "1024x1024",
+        "1536x1024",
+        "1024x1536"
+      ],
       "defaultSize": "auto",
-      "outputFormats": ["png", "jpeg", "webp", "gif"]
+      "outputFormats": [
+        "png",
+        "jpeg",
+        "webp",
+        "gif"
+      ]
     },
     {
       "id": "gpt-image-2.6-sunburst",
@@ -61,13 +123,25 @@
       "featured": false,
       "title": "GPT Image 2.6 Sunburst",
       "summary": "高画质版 GPT Image 2.6，支持 GIF 动图输出",
-      "aliases": ["sunburst-2.6"],
+      "aliases": [
+        "sunburst-2.6"
+      ],
       "supportsEdit": true,
       "supportsGif": true,
       "maxRefImages": 16,
-      "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+      "sizes": [
+        "auto",
+        "1024x1024",
+        "1536x1024",
+        "1024x1536"
+      ],
       "defaultSize": "auto",
-      "outputFormats": ["png", "jpeg", "webp", "gif"]
+      "outputFormats": [
+        "png",
+        "jpeg",
+        "webp",
+        "gif"
+      ]
     },
     {
       "id": "gpt-image-2.5-flare",
@@ -76,12 +150,23 @@
       "featured": false,
       "title": "GPT Image 2.5 Flare",
       "summary": "高性价比 GPT Image 2.5 图像生成与编辑",
-      "aliases": ["gpt-image-2.5"],
+      "aliases": [
+        "gpt-image-2.5"
+      ],
       "supportsEdit": true,
       "maxRefImages": 16,
-      "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+      "sizes": [
+        "auto",
+        "1024x1024",
+        "1536x1024",
+        "1024x1536"
+      ],
       "defaultSize": "auto",
-      "outputFormats": ["png", "jpeg", "webp"]
+      "outputFormats": [
+        "png",
+        "jpeg",
+        "webp"
+      ]
     },
     {
       "id": "gpt-image-2.5-sunburst",
@@ -90,12 +175,23 @@
       "featured": false,
       "title": "GPT Image 2.5 Sunburst",
       "summary": "高画质 GPT Image 2.5 图像生成与编辑",
-      "aliases": ["sunburst-2.5"],
+      "aliases": [
+        "sunburst-2.5"
+      ],
       "supportsEdit": true,
       "maxRefImages": 16,
-      "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
+      "sizes": [
+        "auto",
+        "1024x1024",
+        "1536x1024",
+        "1024x1536"
+      ],
       "defaultSize": "auto",
-      "outputFormats": ["png", "jpeg", "webp"]
+      "outputFormats": [
+        "png",
+        "jpeg",
+        "webp"
+      ]
     },
     {
       "id": "seedream-5.5",
@@ -104,12 +200,30 @@
       "featured": true,
       "title": "Seedream 5.5",
       "summary": "中文海报排版与性价比首选，默认无可见水印，最多 10 张参考图",
-      "aliases": ["seedream", "即梦", "即梦生图", "即梦画图", "豆包画图", "豆包生图", "星绘"],
+      "aliases": [
+        "seedream",
+        "即梦",
+        "即梦生图",
+        "即梦画图",
+        "豆包画图",
+        "豆包生图",
+        "星绘"
+      ],
       "supportsEdit": true,
       "maxRefImages": 10,
-      "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"],
+      "aspectRatios": [
+        "1:1",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
       "defaultAspectRatio": "1:1",
-      "defaultWatermark": false
+      "defaultWatermark": false,
+      "defaultSize": "2K"
     },
     {
       "id": "seedream-5.0-pro",
@@ -118,11 +232,23 @@
       "featured": false,
       "title": "Seedream 5.0 Pro",
       "summary": "支持多参考图与参考强度（LOW/MID/HIGH）控制",
-      "aliases": ["seedream-5.0"],
+      "aliases": [
+        "seedream-5.0"
+      ],
       "supportsEdit": true,
       "maxRefImages": 10,
-      "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"],
+      "aspectRatios": [
+        "1:1",
+        "4:3",
+        "3:4",
+        "16:9",
+        "9:16",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
       "defaultAspectRatio": "1:1",
+      "defaultSize": "2K",
       "maxPromptChars": 2000,
       "minPromptChars": 3
     },
@@ -133,12 +259,31 @@
       "featured": true,
       "title": "Muse Image 2.0",
       "summary": "Meta 原生 2K 写实摄影与多图风格迁移，单张一口价最多 10 张参考图",
-      "aliases": ["muse-image", "muse画图", "muse生图", "meta画图", "meta生图"],
+      "aliases": [
+        "muse-image",
+        "muse画图",
+        "muse生图",
+        "meta画图",
+        "meta生图",
+        "muse"
+      ],
       "supportsEdit": true,
       "maxRefImages": 10,
-      "aspectRatios": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"],
+      "aspectRatios": [
+        "1:1",
+        "16:9",
+        "9:16",
+        "4:3",
+        "3:4",
+        "3:2",
+        "2:3"
+      ],
       "defaultAspectRatio": "1:1",
-      "outputFormats": ["webp", "png", "jpeg"]
+      "outputFormats": [
+        "webp",
+        "png",
+        "jpeg"
+      ]
     },
     {
       "id": "nano-banana-2.1",
@@ -147,12 +292,29 @@
       "featured": false,
       "title": "Nano Banana 2.1",
       "summary": "均衡快速的 Gemini 同步生图与编辑（1K–4K）",
-      "aliases": ["nb2.1"],
+      "aliases": [
+        "nb2.1"
+      ],
       "supportsEdit": true,
       "maxRefImages": 10,
-      "sizes": ["1K", "2K", "4K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "16:9", "9:16", "21:9"],
+      "aspectRatios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "16:9",
+        "9:16",
+        "21:9"
+      ],
       "defaultAspectRatio": "1:1"
     },
     {
@@ -162,12 +324,26 @@
       "featured": false,
       "title": "Nano Banana 2",
       "summary": "异步快速生图与参考图编辑（1K–4K）",
-      "aliases": ["nb2", "香蕉2"],
+      "aliases": [
+        "nb2",
+        "香蕉2"
+      ],
       "supportsEdit": true,
       "maxRefImages": 5,
-      "sizes": ["1K", "2K", "4K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "16:9", "9:16", "4:3", "3:4", "auto"],
+      "aspectRatios": [
+        "1:1",
+        "16:9",
+        "9:16",
+        "4:3",
+        "3:4",
+        "auto"
+      ],
       "defaultAspectRatio": "1:1"
     },
     {
@@ -177,12 +353,31 @@
       "featured": false,
       "title": "Nano Banana Pro",
       "summary": "高细节商品图与复杂文字指令异步生图（1K–4K）",
-      "aliases": ["nbpro", "香蕉pro"],
+      "aliases": [
+        "nbpro",
+        "香蕉pro"
+      ],
       "supportsEdit": true,
       "maxRefImages": 14,
-      "sizes": ["1K", "2K", "4K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
+      "aspectRatios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9",
+        "21:9",
+        "auto"
+      ],
       "defaultAspectRatio": "1:1"
     },
     {
@@ -192,12 +387,25 @@
       "featured": false,
       "title": "Gemini 3.1 Flash Image",
       "summary": "速度与质量均衡的 Gemini 图像生成（1K–4K）",
-      "aliases": ["gemini-flash-image"],
+      "aliases": [
+        "gemini-flash-image"
+      ],
       "supportsEdit": true,
       "maxRefImages": 5,
-      "sizes": ["1K", "2K", "4K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "16:9", "9:16", "4:3", "3:4", "auto"],
+      "aspectRatios": [
+        "1:1",
+        "16:9",
+        "9:16",
+        "4:3",
+        "3:4",
+        "auto"
+      ],
       "defaultAspectRatio": "1:1"
     },
     {
@@ -207,12 +415,30 @@
       "featured": false,
       "title": "Gemini 3.0 Pro Image",
       "summary": "质量优先的 Gemini 图像生成（1K–4K）",
-      "aliases": ["gemini-pro-image"],
+      "aliases": [
+        "gemini-pro-image"
+      ],
       "supportsEdit": true,
       "maxRefImages": 14,
-      "sizes": ["1K", "2K", "4K"],
+      "sizes": [
+        "1K",
+        "2K",
+        "4K"
+      ],
       "defaultSize": "1K",
-      "aspectRatios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
+      "aspectRatios": [
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9",
+        "21:9",
+        "auto"
+      ],
       "defaultAspectRatio": "1:1"
     },
     {
@@ -249,15 +475,28 @@
       "kind": "video",
       "protocol": "video_volcengine",
       "featured": true,
-      "title": "Seedance 2.6 Flash",
+      "title": "Seedance 2.6 Flash Ark",
       "summary": "新一代豆包 Seedance 2.6 高速版（720p/1080p，4–30s，支持文生与全模态多参考，不支持首尾帧）",
-      "aliases": ["seedance-2-6-flash", "seedance2.6flash", "即梦2.6快", "即梦2.6flash"],
-      "resolutions": ["720p", "1080p"],
+      "aliases": [
+        "即梦2.6快",
+        "即梦2.6flash"
+      ],
+      "resolutions": [
+        "720p",
+        "1080p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 4,
       "maxDuration": 30,
       "defaultDuration": 5,
-      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsRefVideo": true,
@@ -266,23 +505,40 @@
       "maxRefImages": 10,
       "maxRefVideos": 5,
       "maxRefAudios": 5,
-      "maxRefFiles": 20
+      "maxRefFiles": 20,
+      "exclusiveFrames": true
     },
     {
       "id": "doubao-seedance-2-6-261215",
       "kind": "video",
       "protocol": "video_volcengine",
       "featured": true,
-      "title": "Seedance 2.6",
+      "title": "Seedance 2.6 Ark",
       "summary": "新一代豆包 Seedance 2.6 旗舰版（720p/1080p/4k，4–30s，支持全模态多参考，4k 需确认）",
-      "aliases": ["seedance-2-6", "seedance2.6", "即梦2.6", "豆包2.6"],
-      "resolutions": ["720p", "1080p", "4k"],
+      "aliases": [
+        "即梦2.6",
+        "豆包2.6"
+      ],
+      "resolutions": [
+        "720p",
+        "1080p",
+        "4k"
+      ],
       "defaultResolution": "720p",
-      "highCostResolutions": ["4k"],
+      "highCostResolutions": [
+        "4k"
+      ],
       "minDuration": 4,
       "maxDuration": 30,
       "defaultDuration": 5,
-      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsRefVideo": true,
@@ -291,7 +547,8 @@
       "maxRefImages": 30,
       "maxRefVideos": 10,
       "maxRefAudios": 10,
-      "maxRefFiles": 50
+      "maxRefFiles": 50,
+      "exclusiveFrames": true
     },
     {
       "id": "seedance-2-5-flash",
@@ -300,14 +557,29 @@
       "featured": true,
       "title": "Seedance 2.5 Flash",
       "summary": "高速高性价比全模态视频（480p/720p，4–30s，支持图/视频/音频参考）",
-      "aliases": ["seedance-flash", "即梦视频快", "即梦视频", "豆包视频"],
-      "resolutions": ["480p", "720p"],
+      "aliases": [
+        "seedance-flash",
+        "即梦视频快",
+        "即梦视频",
+        "豆包视频"
+      ],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 4,
       "maxDuration": 30,
       "defaultDuration": 5,
-      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-      "defaultAspectRatio": "16:9",
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "defaultAspectRatio": "9:16",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
       "supportsRefAudio": true,
@@ -323,15 +595,33 @@
       "featured": true,
       "title": "Seedance 2.5",
       "summary": "旗舰全模态有声视频（480p–4k，4–30s；4k 单价高需确认）",
-      "aliases": ["seedance", "即梦2.5", "即梦旗舰视频"],
-      "resolutions": ["480p", "720p", "1080p", "4k"],
+      "aliases": [
+        "seedance",
+        "即梦2.5",
+        "即梦旗舰视频"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p",
+        "4k"
+      ],
       "defaultResolution": "720p",
-      "highCostResolutions": ["4k"],
+      "highCostResolutions": [
+        "4k"
+      ],
       "minDuration": 4,
       "maxDuration": 30,
       "defaultDuration": 5,
-      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-      "defaultAspectRatio": "16:9",
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "defaultAspectRatio": "9:16",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
       "supportsRefAudio": true,
@@ -347,13 +637,28 @@
       "featured": true,
       "title": "Kling 4.5 Preview",
       "summary": "快手可灵 4.5 原生有声视频（默认 480p 样片低成本试错，支持 1080p 及最长 45s）",
-      "aliases": ["可灵", "可灵4.5", "kling", "kling-4.5"],
-      "resolutions": ["480p", "1080p"],
+      "aliases": [
+        "可灵",
+        "可灵4.5",
+        "kling",
+        "kling-4.5"
+      ],
+      "resolutions": [
+        "480p",
+        "1080p"
+      ],
       "defaultResolution": "480p",
       "minDuration": 4,
       "maxDuration": 45,
       "defaultDuration": 5,
-      "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": false,
@@ -367,19 +672,61 @@
       "exclusiveFrames": true
     },
     {
+      "id": "kling-4.5-multi",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "title": "Kling 4.5 Multi",
+      "summary": "可灵 4.5 多图融合，支持纯文生视频或 2–10 张参考图",
+      "aliases": [
+        "可灵4.5多图"
+      ],
+      "resolutions": [
+        "480p",
+        "1080p"
+      ],
+      "defaultResolution": "480p",
+      "minDuration": 3,
+      "maxDuration": 45,
+      "defaultDuration": 4,
+      "aspectRatios": [
+        "16:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": false,
+      "supportsRefVideo": false,
+      "supportsRefAudio": false,
+      "minRefImagesIfPresent": 2,
+      "maxRefImages": 10,
+      "maxRefVideos": 0,
+      "maxRefAudios": 0,
+      "maxRefFiles": 10
+    },
+    {
       "id": "muse-video-2.0",
       "kind": "video",
       "protocol": "video_v1_ref",
       "featured": true,
       "title": "Muse Video 2.0",
       "summary": "Meta 原生 720p 全模态视频（4–30s，支持 21:9、最多 20 图 + 5 视频 + 5 音频，超低单价）",
-      "aliases": ["muse-video", "muse视频", "meta视频"],
-      "resolutions": ["720p"],
+      "aliases": [
+        "muse视频",
+        "meta视频"
+      ],
+      "resolutions": [
+        "720p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 4,
       "maxDuration": 30,
-      "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+      "defaultDuration": 4,
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
@@ -396,14 +743,34 @@
       "featured": true,
       "title": "PixVerse V7",
       "summary": "灵动动画与有声短视频（480p–2k，4–60s，支持单首帧与参考音视频）",
-      "aliases": ["pixverse", "拍我", "拍我视频"],
-      "resolutions": ["480p", "720p", "1080p", "2k"],
+      "aliases": [
+        "pixverse",
+        "拍我",
+        "拍我视频"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p",
+        "2k"
+      ],
       "defaultResolution": "720p",
-      "highCostResolutions": ["2k"],
+      "highCostResolutions": [
+        "2k"
+      ],
       "minDuration": 4,
       "maxDuration": 60,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "1:1", "21:9"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "4:3",
+        "3:4",
+        "3:2",
+        "2:3",
+        "1:1",
+        "21:9"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsFirstFrameOnly": true,
@@ -423,14 +790,27 @@
       "featured": false,
       "title": "Kling 4.0",
       "summary": "可灵 4.0 有声视频，支持 720p/1080p/4k 与参考视频",
-      "aliases": ["可灵4.0"],
-      "resolutions": ["720p", "1080p", "4k"],
+      "aliases": [
+        "可灵4.0"
+      ],
+      "resolutions": [
+        "720p",
+        "1080p",
+        "4k"
+      ],
       "defaultResolution": "720p",
-      "highCostResolutions": ["4k"],
+      "highCostResolutions": [
+        "4k"
+      ],
       "minDuration": 3,
       "maxDuration": 30,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "1:1", "21:9"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "21:9"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
@@ -449,13 +829,22 @@
       "featured": false,
       "title": "Kling 4.0 Flash",
       "summary": "可灵 4.0 快速版（720p，3–20s）",
-      "aliases": ["可灵快"],
-      "resolutions": ["720p"],
+      "aliases": [
+        "可灵快"
+      ],
+      "resolutions": [
+        "720p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 3,
       "maxDuration": 20,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "1:1", "21:9"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "21:9"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsRefVideo": false,
@@ -473,13 +862,27 @@
       "featured": false,
       "title": "Grok Imagine Video 1.5",
       "summary": "xAI 视频生成（480p–1080p，1–15s，最多 7 张参考图）",
-      "aliases": ["grok视频", "grok-video", "xai视频"],
-      "resolutions": ["480p", "720p", "1080p"],
+      "aliases": [
+        "grok视频",
+        "grok-video",
+        "xai视频"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
       "defaultResolution": "480p",
       "minDuration": 1,
       "maxDuration": 15,
       "defaultDuration": 6,
-      "aspectRatios": ["16:9", "9:16", "1:1", "3:2", "2:3"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "3:2",
+        "2:3"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsRefRoles": false,
@@ -497,13 +900,29 @@
       "featured": false,
       "title": "HappyWan",
       "summary": "有声视频生成与视频编辑（480p–1080p，支持图/视频/音频参考）",
-      "aliases": ["万相", "通义万相", "wan"],
-      "resolutions": ["480p", "720p", "1080p"],
+      "aliases": [
+        "万相",
+        "通义万相",
+        "wan"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 4,
       "maxDuration": 45,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
@@ -522,13 +941,27 @@
       "featured": false,
       "title": "HappyWan Prime",
       "summary": "高画质版 HappyWan 有声视频生成与编辑",
-      "aliases": ["万相高级"],
-      "resolutions": ["480p", "720p", "1080p"],
+      "aliases": [
+        "万相高级"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 2,
       "maxDuration": 45,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
@@ -547,15 +980,30 @@
       "featured": false,
       "title": "Gemini Omni 1.2 Flash",
       "summary": "Google 全模态快速视频（360p–4K，3–15s，支持首尾帧与多图/视频参考）",
-      "aliases": ["gemini视频", "veo", "google视频"],
-      "resolutions": ["360p", "720p", "1080p", "4K"],
+      "aliases": [
+        "gemini视频",
+        "veo",
+        "google视频"
+      ],
+      "resolutions": [
+        "360p",
+        "720p",
+        "1080p",
+        "4K"
+      ],
       "defaultResolution": "720p",
-      "highCostResolutions": ["4K", "4k"],
+      "highCostResolutions": [
+        "4K",
+        "4k"
+      ],
       "minDuration": 3,
       "maxDuration": 15,
       "defaultDuration": 5,
-      "aspectRatios": ["16:9", "9:16"],
-      "defaultAspectRatio": "16:9",
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
+      "defaultAspectRatio": "9:16",
       "supportsFirstLastFrame": true,
       "supportsRefVideo": true,
       "supportsRefAudio": false,
@@ -572,13 +1020,21 @@
       "featured": false,
       "title": "Omni Fast",
       "summary": "固定 10 秒快速文生/图生/视频转视频（1280x720 / 720x1280）",
-      "aliases": ["omni", "omni-fast"],
-      "resolutions": ["720p"],
+      "aliases": [
+        "omni",
+        "omni-fast"
+      ],
+      "resolutions": [
+        "720p"
+      ],
       "defaultResolution": "720p",
       "minDuration": 10,
       "maxDuration": 10,
       "defaultDuration": 10,
-      "aspectRatios": ["16:9", "9:16"],
+      "aspectRatios": [
+        "16:9",
+        "9:16"
+      ],
       "defaultAspectRatio": "16:9",
       "supportsFirstLastFrame": false,
       "supportsRefVideo": true,
@@ -588,6 +1044,671 @@
       "maxRefAudios": 0,
       "maxRefFiles": 6,
       "maxRefImagesWithVideo": 3
+    },
+    {
+      "id": "seedance-2-6",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": true,
+      "title": "Seedance 2.6",
+      "summary": "字节 Seedance 2.6 按秒计费统一接口，支持文生、图生、多素材参考与首尾帧",
+      "aliases": [
+        "seedance2.6",
+        "seedance 2.6"
+      ],
+      "resolutions": [
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "9:16",
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "highCostResolutions": [
+        "4k",
+        "2k"
+      ],
+      "supportsFirstLastFrame": true,
+      "maxPromptChars": 15000,
+      "maxRefImages": 30,
+      "maxRefVideos": 10,
+      "maxRefAudios": 10,
+      "maxRefFiles": 50
+    },
+    {
+      "id": "seedance-2-6-flash",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": true,
+      "title": "Seedance 2.6 Flash",
+      "summary": "字节 Seedance 2.6 高性价比极速版，按秒计费",
+      "aliases": [
+        "seedance2.6-flash",
+        "seedance 2.6 flash"
+      ],
+      "resolutions": [
+        "720p",
+        "1080p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "9:16",
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "highCostResolutions": [
+        "4k",
+        "2k"
+      ],
+      "supportsFirstLastFrame": true,
+      "maxPromptChars": 15000,
+      "maxRefImages": 10,
+      "maxRefVideos": 5,
+      "maxRefAudios": 5,
+      "maxRefFiles": 20
+    },
+    {
+      "id": "minimax-h3-max-turbo",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": true,
+      "title": "MiniMax H3 Max Turbo",
+      "summary": "MiniMax 海螺 H3 Max Turbo，支持首尾帧与高动态运镜",
+      "aliases": [
+        "hailuo-h3-max-turbo",
+        "h3-max-turbo"
+      ],
+      "resolutions": [
+        "480p",
+        "768p"
+      ],
+      "defaultResolution": "480p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 5,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 12
+    },
+    {
+      "id": "minimax-h3",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "MiniMax H3",
+      "summary": "MiniMax 海螺 H3 视频生成，按秒计费",
+      "aliases": [
+        "hailuo-h3"
+      ],
+      "resolutions": [
+        "768p",
+        "2k"
+      ],
+      "defaultResolution": "768p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 1,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "maxPromptChars": 7000,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 12
+    },
+    {
+      "id": "minimax-h3-max",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "MiniMax H3 Max",
+      "summary": "MiniMax 海螺 H3 Max 高品质视频生成",
+      "aliases": [
+        "hailuo-h3-max"
+      ],
+      "resolutions": [
+        "480p",
+        "768p"
+      ],
+      "defaultResolution": "480p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "3:2",
+        "2:3",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 5,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "supportsFirstLastFrame": false,
+      "maxRefImages": 5,
+      "maxRefVideos": 1,
+      "maxRefAudios": 1,
+      "maxRefFiles": 7
+    },
+    {
+      "id": "wan3.0-video",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": true,
+      "title": "Wan 3.0 Video",
+      "summary": "阿里通义万相 Wan 3.0 视频生成，支持 720p/1080p 与参考图",
+      "aliases": [
+        "wan-3-0",
+        "wan3",
+        "万相3.0",
+        "Wan 3.0"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "defaultAspectRatio": "9:16",
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "maxRefImages": 10,
+      "maxRefVideos": 5,
+      "maxRefAudios": 5,
+      "maxRefFiles": 20,
+      "exclusiveFrames": true,
+      "promptOptionalWithMedia": true
+    },
+    {
+      "id": "wan3.0-video-prime",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Wan 3.0 Video Prime",
+      "summary": "阿里通义万相 Wan 3.0 Prime 高画质档",
+      "aliases": [
+        "wan-3-0-prime",
+        "Wan 3.0 Prime"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "defaultAspectRatio": "9:16",
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "maxRefImages": 10,
+      "maxRefVideos": 5,
+      "maxRefAudios": 5,
+      "maxRefFiles": 20,
+      "exclusiveFrames": true,
+      "promptOptionalWithMedia": true
+    },
+    {
+      "id": "magi-2",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "MAGI-2",
+      "summary": "MAGI-2 电影级视频生成，支持文生、图生与视频参考",
+      "aliases": [
+        "magi2"
+      ],
+      "resolutions": [
+        "1080p"
+      ],
+      "defaultResolution": "1080p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "maxPromptChars": 15000,
+      "maxRefImages": 10,
+      "maxRefVideos": 3,
+      "maxRefAudios": 5,
+      "maxRefFiles": 18,
+      "supportsFirstLastFrame": false
+    },
+    {
+      "id": "sora",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Sora",
+      "summary": "OpenAI Sora 视频生成统一接口",
+      "aliases": [
+        "sora-2"
+      ],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "supportsFirstLastFrame": false
+    },
+    {
+      "id": "muse-video",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Muse Video",
+      "summary": "Muse Video 第一代，固定 720p，按请求时长计费。纯生成超过 10 秒按 20、30、40 秒分档出片，视频续写限 11–40 秒。",
+      "aliases": [
+        "muse-video-1"
+      ],
+      "resolutions": [
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 2,
+      "maxDuration": 40,
+      "defaultDuration": 5,
+      "supportsRefAudio": false,
+      "supportsRefVideo": true,
+      "maxRefImages": 9,
+      "maxRefVideos": 1,
+      "maxRefAudios": 0,
+      "maxRefFiles": 10
+    },
+    {
+      "id": "seedance-2-0",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Seedance 2.0",
+      "summary": "字节 Seedance 2.0 视频生成",
+      "aliases": [
+        "seedance2.0"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15
+    },
+    {
+      "id": "seedance-2-0-fast",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Seedance 2.0 Fast",
+      "summary": "字节 Seedance 2.0 Fast 快速版",
+      "aliases": [],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15
+    },
+    {
+      "id": "seedance-2-0-mini",
+      "kind": "video",
+      "protocol": "video_v1_ref",
+      "featured": false,
+      "title": "Seedance 2.0 Mini",
+      "summary": "字节 Seedance 2.0 Mini 轻量版",
+      "aliases": [],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "aspectRatios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:3",
+        "3:4",
+        "21:9"
+      ],
+      "defaultAspectRatio": "16:9",
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15
+    },
+    {
+      "id": "recraftv4_1_vector",
+      "kind": "image",
+      "protocol": "recraft_svg",
+      "featured": true,
+      "title": "Recraft V4.1 Vector",
+      "summary": "文本生成 SVG 矢量图，单张计费。当前仅可用 1:1，不支持参考图。",
+      "aliases": [
+        "recraft",
+        "recraft-v4.1-vector",
+        "recraft-v4-1-vector"
+      ],
+      "supportsEdit": false,
+      "maxRefImages": 0,
+      "aspectRatios": [
+        "1:1"
+      ],
+      "defaultAspectRatio": "1:1"
+    },
+    {
+      "id": "doubao-seedance-2-5-260628",
+      "kind": "video",
+      "protocol": "video_volcengine",
+      "featured": false,
+      "title": "Seedance 2.5 Ark",
+      "summary": "火山方舟原生视频，按实际视频 Token 结算。",
+      "aliases": [
+        "Seedance 2.5 火山原生"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "defaultResolution": "720p",
+      "highCostResolutions": [
+        "4k"
+      ],
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": true,
+      "supportsRefAudio": true,
+      "supportsRefVideo": true,
+      "exclusiveFrames": true,
+      "maxRefImages": 30,
+      "maxRefVideos": 10,
+      "maxRefAudios": 10,
+      "maxRefFiles": 50,
+      "lastFrameRequiresFirst": true
+    },
+    {
+      "id": "doubao-seedance-2-5-flash-261115",
+      "kind": "video",
+      "protocol": "video_volcengine",
+      "featured": false,
+      "title": "Seedance 2.5 Flash Ark",
+      "summary": "火山方舟原生视频，按实际视频 Token 结算。",
+      "aliases": [
+        "Seedance 2.5 Flash 火山原生"
+      ],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "highCostResolutions": [],
+      "minDuration": 4,
+      "maxDuration": 30,
+      "defaultDuration": 5,
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": true,
+      "supportsRefAudio": true,
+      "supportsRefVideo": true,
+      "exclusiveFrames": true,
+      "maxRefImages": 10,
+      "maxRefVideos": 5,
+      "maxRefAudios": 5,
+      "maxRefFiles": 20,
+      "lastFrameRequiresFirst": true
+    },
+    {
+      "id": "doubao-seedance-2-0-260128",
+      "kind": "video",
+      "protocol": "video_volcengine",
+      "featured": false,
+      "title": "Seedance 2.0 Ark",
+      "summary": "火山方舟原生视频，按实际视频 Token 结算。",
+      "aliases": [
+        "Seedance 2.0 火山原生"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p",
+        "4k"
+      ],
+      "defaultResolution": "720p",
+      "highCostResolutions": [
+        "4k"
+      ],
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": true,
+      "supportsRefAudio": true,
+      "supportsRefVideo": true,
+      "exclusiveFrames": true,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15,
+      "lastFrameRequiresFirst": true
+    },
+    {
+      "id": "doubao-seedance-2-0-fast-260128",
+      "kind": "video",
+      "protocol": "video_volcengine",
+      "featured": false,
+      "title": "Seedance 2.0 Fast Ark",
+      "summary": "火山方舟原生视频，按实际视频 Token 结算。",
+      "aliases": [
+        "Seedance 2.0 Fast 火山原生"
+      ],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "highCostResolutions": [],
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": true,
+      "supportsRefAudio": true,
+      "supportsRefVideo": true,
+      "exclusiveFrames": true,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15,
+      "lastFrameRequiresFirst": true
+    },
+    {
+      "id": "doubao-seedance-2-0-mini-260615",
+      "kind": "video",
+      "protocol": "video_volcengine",
+      "featured": false,
+      "title": "Seedance 2.0 Mini Ark",
+      "summary": "火山方舟原生视频，按实际视频 Token 结算。",
+      "aliases": [
+        "Seedance 2.0 Mini 火山原生"
+      ],
+      "resolutions": [
+        "480p",
+        "720p"
+      ],
+      "defaultResolution": "720p",
+      "highCostResolutions": [],
+      "minDuration": 4,
+      "maxDuration": 15,
+      "defaultDuration": 5,
+      "aspectRatios": [
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16",
+        "adaptive"
+      ],
+      "defaultAspectRatio": "16:9",
+      "supportsFirstLastFrame": true,
+      "supportsRefAudio": true,
+      "supportsRefVideo": true,
+      "exclusiveFrames": true,
+      "maxRefImages": 9,
+      "maxRefVideos": 3,
+      "maxRefAudios": 3,
+      "maxRefFiles": 15,
+      "lastFrameRequiresFirst": true
     }
-  ]
+  ],
+  "revision": 6
 }

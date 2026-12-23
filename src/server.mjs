@@ -36,7 +36,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.4'
+export const SERVER_VERSION = '1.0.5'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()
@@ -174,7 +174,7 @@ export function createBrioiMediaServer(deps = {}) {
         parent_task_id: z.string().trim().min(1).max(200).optional().describe('仅 mj_upscale，传已完成的四宫格任务 mj:...'),
         button: z.enum(['U1', 'U2', 'U3', 'U4']).optional().describe('仅 mj_upscale，按从左到右、从上到下选一格'),
         prompts: z.array(z.string().trim().min(1)).min(2).max(4).optional().describe('批量不同描述，一次并行生成 2–4 张（不可与 variants 或改图同用）'),
-        model: z.string().trim().optional().describe('模型 ID 或中文别名（如 nano-banana-3、gpt-image-2、seedream-5.5、muse-image-2.0、即梦、香蕉），省略则自动选默认主力'),
+        model: z.string().trim().optional().describe('模型 ID 或中文别名（如 recraftv4_1_vector（仅 1:1 文字生成 SVG）、nano-banana-3、gpt-image-2、seedream-5.5、muse-image-2.0、即梦、香蕉），省略则自动选默认主力'),
         size: z.string().trim().optional().describe('分辨率或尺寸（如 1K/2K/4K/8K 或 1024x1024/1536x1024/auto）；8K 需用户确认并传 confirm_high_cost: true'),
         aspect_ratio: z.string().trim().optional().describe('画幅比例（如 1:1、16:9、9:16、4:3、3:4、21:9）'),
         quality: z.enum(['auto', 'low', 'medium', 'high']).optional().describe('仅 GPT Image 系列支持'),
@@ -310,7 +310,7 @@ export function createBrioiMediaServer(deps = {}) {
       description: '提交 Brioi 视频生成任务（支持 Seedance 2.5、Kling 4.5、Muse Video 2.0、PixVerse V7、Grok Video、HappyWan、Gemini Omni 等，支持文生视频、本机首尾帧与多参考素材）。为避免长时间卡住对话或超时，本工具提交后立即返回 task_id；生成通常需 1–5 分钟，请稍后调用 brioi_get_media_task 查询并自动下载成片。默认锁定经济档（480p/720p、5秒）；4k/2k 或超过 10 秒须先告知用户预估费用并确认后传 confirm_high_cost: true。',
       inputSchema: {
         prompt: z.string().trim().min(1).optional().describe('视频画面、动作、镜头与声音描述（万相 3.0 传入素材后可省略；升清 finalize_task_id 时可省略）'),
-        model: z.string().trim().optional().describe('视频模型 ID 或中文别名（如 seedance-2-5-flash、seedance-2-5、kling-4.5-preview、muse-video-2.0、pixverse-v7、即梦视频、可灵），省略则选默认主力'),
+        model: z.string().trim().optional().describe('视频模型 ID 或中文别名（如 doubao-seedance-2-5-260628（火山原生）、wan3.0-video、seedance-2-5-flash、seedance-2-5、kling-4.5-preview、muse-video-2.0、pixverse-v7、即梦视频、可灵），省略则选默认主力'),
         duration: z.number().int().min(1).max(60).optional().describe('视频时长（整数秒，默认 5s；超过 10s 需 confirm_high_cost: true）'),
         resolution: z.string().trim().optional().describe('分辨率（如 480p、720p、1080p、2k、4k；4k/2k 需 confirm_high_cost: true）'),
         aspect_ratio: z.string().trim().optional().describe('画幅比例（如 16:9、9:16、1:1、21:9、4:3、3:4）'),

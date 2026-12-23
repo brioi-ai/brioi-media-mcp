@@ -85,3 +85,10 @@ npm run check   # builds single-file dist/brioi-media-mcp.mjs, runs all offline 
 ## License
 
 MIT
+
+## Media model selection
+
+- Choose `wan3.0-video` or `wan3.0-video-prime` for Wan 3.0. Use `happywan` for HappyWan.
+- Full `doubao-seedance-*` model IDs for Seedance 2.0, 2.5 and 2.6 use the native Ark task endpoint. Keep the `vid_volc:` prefix when polling. Short `seedance-*` IDs use the standard video endpoint.
+- `recraftv4_1_vector` accepts a text prompt and currently requires a square canvas. Static SVG artwork is saved as a .svg file. Preserve the task ID if delivery fails.
+- The gateway's public pricing supplements missing image tiers for `gemini-3.1-flash-image` and `gemini-3.0-pro-image`, and missing native video quotes. Estimates use published examples and the higher listed group multiplier when the group is unknown. Actual usage determines the final charge.

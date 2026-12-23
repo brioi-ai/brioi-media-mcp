@@ -49,7 +49,7 @@ test('catalog alias resolution & dynamic pass-through', () => {
   assert.equal(resolveModelSpec(catalog, '即梦视频', 'video')?.id, 'seedance-2-5-flash')
   assert.equal(resolveModelSpec(catalog, 'muse视频', 'video')?.id, 'muse-video-2.0')
   assert.equal(resolveModelSpec(catalog, '即梦2.6', 'video')?.id, 'doubao-seedance-2-6-261215')
-  assert.equal(resolveModelSpec(catalog, 'seedance-2-6-flash', 'video')?.id, 'doubao-seedance-2-6-flash-261215')
+  assert.equal(resolveModelSpec(catalog, 'seedance-2-6-flash', 'video')?.id, 'seedance-2-6-flash')
 
   assert.equal(
     formatPricingHint({ billing: 'per_second', perSecondCny: { '*': 0.064 } }),

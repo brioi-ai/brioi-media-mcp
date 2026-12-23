@@ -1,3 +1,4 @@
+import { isStaticSvg } from './static-svg.mjs'
 import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -29,6 +30,7 @@ const EXT_TO_MIME = {
 }
 
 const MIME_TO_EXT = {
+  'image/svg+xml': 'svg',
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -241,16 +243,16 @@ export async function saveImageBytes(bytes, { mimeHint = '', outputDir = '' } = 
   if (!Buffer.isBuffer(bytes) || bytes.length === 0) {
     throw new Error('下载到的图片内容为空')
   }
-  const detectedMime = detectMimeFromBuffer(bytes) || (mimeHint && mimeHint.startsWith('image/') ? mimeHint.split(';')[0].trim() : null)
+  const detectedMime = isStaticSvg(bytes) ? 'image/svg+xml' : detectMimeFromBuffer(bytes)
   if (!detectedMime || !detectedMime.startsWith('image/')) {
-    throw new Error('返回内容不是有效的图片格式（仅支持 PNG/JPEG/WebP/GIF）')
+    throw new Error('返回内容不是有效的图片格式（仅支持 PNG/JPEG/WebP/GIF/SVG）')
   }
   const targetDir = outputDir ? resolve(outputDir) : getMediaDir()
   await ensureMediaDir(targetDir)
   const filename = makeUniqueFilename('brioi-img', detectedMime)
   const fullPath = join(targetDir, filename)
   await writeFile(fullPath, bytes, { flag: 'wx', mode: 0o600 })
-  const preview = await createPreviewImage(fullPath, bytes, detectedMime)
+  const preview = detectedMime === 'image/svg+xml' ? null : await createPreviewImage(fullPath, bytes, detectedMime)
   return {
     id: filename,
     path: fullPath,

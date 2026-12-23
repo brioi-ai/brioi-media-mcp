@@ -7,7 +7,11 @@ description: 使用 Brioi 统一媒体 MCP 生成或编辑图片（Nano Banana 3
 
 全部生图、改图与视频生成统一通过 `brioi_media` MCP 工具（Codex 延迟工具命名空间 `mcp__brioi_media`）完成。调用按量消耗 Brioi 余额，仅在用户明确要求生成/编辑时调用，切勿擅自生成或读取/泄露密钥。
 
-## 模型选择（口语自动映射）
+## 模型选择（精确 ID、名称或已登记别名）
+
+- **矢量图** 用 `recraftv4_1_vector`。当前仅支持 1:1 文生图，返回静态 SVG。其他比例须先告知用户，不能静默改成方图。
+- **Wan 3.0** 使用 `wan3.0-video` 或 `wan3.0-video-prime`。HappyWan 的 ID 是 `happywan`。
+- **火山原生 Seedance** 使用完整的 `doubao-seedance-*` ID，保留任务前缀 `vid_volc:`。短 ID 走标准视频接口。模型不明时先查清单，勿猜测相近型号。
 
 - **Midjourney** 用 `brioi_generate_image` 选 `mj_imagine`，每次生成一张四宫格。V9 可选 `mj-v9` 或在提示词末尾写 `--v 9`。用 `brioi_get_media_task` 续查 `mj:...`。用户要求提取单图时，告知另计费，再选 `mj_upscale`，传 `parent_task_id` 和对应 `button`（U1–U4），用新任务 ID 取图。
 - **默认画图 / 高精度 / 多轮改图** → `nano-banana-3`（别名：香蕉、Nano Banana；默认 `1K`，支持 `2K`/`4K`/`8K`）

@@ -1,4 +1,5 @@
 import { billableReferenceSeconds } from './media-limits.mjs'
+import { supplementPricing } from './public-pricing.mjs'
 import bundledCatalog from '../catalog/media-catalog.json' with { type: 'json' }
 
 const DEFAULT_CATALOG_URL = 'https://brioi.com/tools/media-catalog.json'
@@ -23,7 +24,7 @@ function normalizeToken(value) {
   return String(value || '')
     .trim()
     .toLowerCase()
-    .replace(/[\s_]+/g, '')
+    .replace(/[\s_-]+/g, '')
 }
 
 export async function loadCatalog({
@@ -44,21 +45,13 @@ export async function loadCatalog({
       if (res.ok) {
         const remote = await res.json()
         if (remote && Array.isArray(remote.models) && remote.models.length > 0) {
-          // Keep model limits when a CDN still serves a pre-update catalog.
-          let value = remote
-          if ((remote.revision ?? 0) < bundledCatalog.revision) {
-            const models = new Map(bundledCatalog.models.map(m => [m.id, m]))
-            for (const model of remote.models) {
-              const local = models.get(model.id)
-              const limits = Object.fromEntries(Object.entries(local ?? {}).filter(([key]) =>
-                /^(maxRef|minPrompt|maxPrompt|exclusiveFrames|supportsFirst|supportsRef)/.test(key)))
-              models.set(model.id, { ...local, ...model, ...limits })
-            }
-            value = { ...remote, models: [...models.values()] }
-          }
-          // Newer remote catalogs can omit protocols known only to this binary.
-          const extra = bundledCatalog.models.filter(m => m.protocol === 'midjourney' && !value.models.some(r => r.id === m.id))
-          if (extra.length) value = { ...value, models: [...value.models, ...extra] }
+          // Old catalogs contain aliases that shadow distinct short IDs.
+          const bundled = new Map(bundledCatalog.models.map(m => [m.id, m]))
+          const incoming = new Map(remote.models.map(m => [m.id, m]))
+          const models = (remote.revision ?? 0) < bundledCatalog.revision
+            ? [...bundled.values(), ...remote.models.filter(m => !bundled.has(m.id))]
+            : [...remote.models, ...bundledCatalog.models.filter(m => !incoming.has(m.id))]
+          const value = { ...remote, models }
           cache.catalog = { value, expiresAt: now + CACHE_TTL_MS }
           return value
         }
@@ -87,7 +80,10 @@ export async function loadPricing({
         signal: AbortSignal.timeout(4000),
       })
       if (res.ok) {
-        const data = await res.json()
+        let data = await res.json()
+        if (pricingUrl === DEFAULT_PRICING_URL) {
+          data = await supplementPricing(data, bundledCatalog, fetchImpl)
+        }
         if (data && typeof data === 'object') {
           cache.pricing = { value: data, expiresAt: now + CACHE_TTL_MS }
           return data
@@ -161,6 +157,17 @@ export function estimateVideoCny(row, {
   modelId = row?.id, resolution, duration, referenceVideoSeconds, hasRefVideo = referenceVideoSeconds != null,
 } = {}) {
   if (!row || typeof row !== 'object') return null
+  if (row.billing === 'per_million_video_tokens') {
+    const ref = hasRefVideo ? referenceVideoSeconds : 0
+    if (hasRefVideo && !(ref > 0)) return null
+    const clip = row.exampleClips?.find(c => c.resolution.toLowerCase() === (resolution || '720p').toLowerCase() &&
+      (hasRefVideo ? c.videoInput === 'video' : c.videoInput === 'none'))
+    if (!(clip?.estimatedCny > 0)) return null
+    const seconds = Number(/(\d+)\s*s/i.exec(clip.label)?.[1])
+    const baseRef = hasRefVideo ? Number(/\+(\d+)\s*s/i.exec(clip.label)?.[1]) : 0
+    if (!(seconds > 0) || (hasRefVideo && !(baseRef > 0))) return null
+    return Number((clip.estimatedCny * (Number(duration ?? 5) + ref) / (seconds + baseRef)).toFixed(2))
+  }
   const input = billableReferenceSeconds(modelId, hasRefVideo, referenceVideoSeconds)
   if (input === null) return null
   const baseMap = row.perSecondCny || row.perSecond
@@ -194,29 +201,20 @@ export function resolveModelSpec(catalog, inputModel, kind, availableModelIds = 
   const exact = pool.find((m) => m.id.toLowerCase() === raw.toLowerCase())
   if (exact) return exact
 
+  // Never spend credits on a substring match. Resolve each class globally
+  // so a partial alias cannot shadow a title or another exact ID.
+  if (models.some(m => m.id.toLowerCase() === raw.toLowerCase())) return null
   const needle = normalizeToken(raw)
-  const mj = pool.find(m => m.protocol === 'midjourney' && [m.id, m.title, ...m.aliases].some(
-    alias => normalizeToken(alias).replaceAll('-', '') === needle.replaceAll('-', '')))
-  if (mj) return mj
-  const aliasHit = pool.find((m) => {
-    if (normalizeToken(m.id) === needle) return true
-    if (normalizeToken(m.title) === needle) return true
-    return Array.isArray(m.aliases) && m.aliases.some((a) => normalizeToken(a) === needle)
-  })
-  if (aliasHit) return aliasHit
-
-  // A partial MJ match must never spend credits on another action or /v1/images.
-  if (/^(?:mj|midjourney)/i.test(raw)) return null
-  // Fuzzy substring match on aliases or IDs for colloquial requests (e.g. "即梦5.5", "可灵4.5")
-  const fuzzyHit = pool.find((m) => {
-    if (m.protocol === 'midjourney') return false
-    if (normalizeToken(m.id).includes(needle) || needle.includes(normalizeToken(m.id))) return true
-    return Array.isArray(m.aliases) && m.aliases.some((a) => {
-      const na = normalizeToken(a)
-      return na.length >= 2 && (needle.includes(na) || na.includes(needle))
-    })
-  })
-  if (fuzzyHit) return fuzzyHit
+  if (!needle) return null
+  for (const matches of [
+    pool.filter(m => normalizeToken(m.id) === needle),
+    pool.filter(m => normalizeToken(m.title) === needle),
+    pool.filter(m => m.aliases?.some(a => normalizeToken(a) === needle)),
+  ]) {
+    if (matches.length > 1) throw new Error('请指定唯一模型 ID：' + matches.map(m => m.id).join(', '))
+    if (matches.length === 1) return matches[0]
+  }
+  if (/^(?:mj|midjourney|doubao[-_ ]?seedance|recraft)/i.test(raw)) return null
 
   // Allow pass-through for brand-new models present in user's /v1/models even before catalog update
   if (availableModelIds && availableModelIds.has(raw)) {
