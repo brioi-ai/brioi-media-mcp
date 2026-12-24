@@ -579,6 +579,8 @@ export function buildVideoSubmission(spec, params, { uploadedRefs = [], baseUrl 
           throw new Error(`${spec.id} 仅支持单首帧（first_frame），不支持尾帧（last_frame）`)
         }
         entry.role = item.role
+      } else if (spec.id === 'kling-4.5-preview' && item.type === 'image') {
+        entry.role = 'reference_image'
       }
       return entry
     })
