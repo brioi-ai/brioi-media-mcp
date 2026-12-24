@@ -36,7 +36,7 @@ import {
 } from './media-store.mjs'
 
 export const SERVER_NAME = 'brioi-media'
-export const SERVER_VERSION = '1.0.6'
+export const SERVER_VERSION = '1.0.7'
 
 function resolveUserPath(input) {
   const trimmed = String(input || '').trim()
@@ -373,12 +373,13 @@ export function createBrioiMediaServer(deps = {}) {
         const types = (args.reference_files || []).map(referenceType)
         checkVideoReferences(spec, args, types)
         const hasRefVideo = types.includes('video')
+        const hasRefImage = types.includes('image')
         if (args.reference_video_seconds && !hasRefVideo) throw new Error('reference_video_seconds requires a video in reference_files')
         const resLabel = args.resolution || spec.defaultResolution || 'default'
         const durLabel = args.duration ?? spec.defaultDuration ?? 5
         const est = estimateVideoCny(findPricingRow(pricing, spec.id), {
           modelId: spec.id, resolution: resLabel, duration: durLabel,
-          hasRefVideo, referenceVideoSeconds: args.reference_video_seconds,
+          hasRefVideo, hasRefImage, referenceVideoSeconds: args.reference_video_seconds,
         })
         const guardMsg = checkHighCostGuardrail(spec, args)
         if (guardMsg) {

@@ -116,4 +116,33 @@ test('kling-4.5-preview absorbs kling-4.5-multi alias, emits role=reference_imag
   assert.deepEqual(kf.body.ref, [{ type: 'image', url: 'https://example.org/a.png', role: 'first_frame' }])
   assert.throws(() => checkVideoReferences(spec, { aspect_ratio: '9:16' }, Array(7).fill('image')), /16:9/)
   assert.doesNotThrow(() => checkVideoReferences(spec, { aspect_ratio: '16:9' }, Array(10).fill('image')))
+  assert.throws(
+    () => checkVideoReferences(spec, { reference_files: ['https://example.org/a.png', 'https://example.org/a.png'] }, ['image', 'image']),
+    /duplicate/i,
+  )
+
+  const basePricing = {
+    usdExchangeRate: 20 / 3,
+    models: [{
+      id: 'kling-4.5-preview',
+      name: 'Kling 4.5 Preview',
+      billing: 'per_second',
+      perSecondCny: { '480p': 0.198, '1080p': 0.738 },
+    }],
+  }
+  const gateway = {
+    group_ratio: { Kling: 0.45, 'Kling | Official': 0.65 },
+    data: [{
+      model_name: 'kling-4.5-preview',
+      billing_plugin_variants: [
+        { plugin_key: 'kling-d', billing_expr: 'u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.246) : tier("480p", u("seconds") * 0.066)' },
+        { plugin_key: 'kling-y', billing_expr: 'u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.246) : tier("480p", u("seconds") * 0.11)' },
+      ],
+    }],
+  }
+  const merged = mergeGatewayPricing(basePricing, gateway, catalog)
+  const kModel = merged.models[0]
+  assert.equal(estimateVideoCny(kModel, { resolution: '480p', duration: 5 }), 0.99)
+  assert.equal(estimateVideoCny(kModel, { resolution: '480p', duration: 5, hasRefImage: true }), 1.65)
+  assert.equal(estimateVideoCny(kModel, { resolution: '1080p', duration: 5, hasRefImage: true }), 3.69)
 })

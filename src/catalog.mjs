@@ -154,7 +154,7 @@ function secondRate(map, resolution) {
 }
 
 export function estimateVideoCny(row, {
-  modelId = row?.id, resolution, duration, referenceVideoSeconds, hasRefVideo = referenceVideoSeconds != null,
+  modelId = row?.id, resolution, duration, referenceVideoSeconds, hasRefVideo = referenceVideoSeconds != null, hasRefImage = false,
 } = {}) {
   if (!row || typeof row !== 'object') return null
   if (row.billing === 'per_million_video_tokens') {
@@ -170,7 +170,9 @@ export function estimateVideoCny(row, {
   }
   const input = billableReferenceSeconds(modelId, hasRefVideo, referenceVideoSeconds)
   if (input === null) return null
-  const baseMap = row.perSecondCny || row.perSecond
+  const baseMap = (modelId === 'kling-4.5-preview' && hasRefImage && row.multiImagePerSecondCny)
+    ? row.multiImagePerSecondCny
+    : (row.perSecondCny || row.perSecond)
   const refMap = row.referenceVideoPerSecondCny || row.referenceVideoPerSecond
   const outputRate = secondRate(hasRefVideo && !input && refMap ? refMap : baseMap, resolution)
   const inputRate = input && (refMap || modelId === 'happywan-prime') ? secondRate(refMap, resolution) : outputRate
